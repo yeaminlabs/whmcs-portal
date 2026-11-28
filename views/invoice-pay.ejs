@@ -11,7 +11,8 @@ const GATEWAYS = {
   mailin: { name: 'Bank transfer', desc: 'Transfer to our bank account; we confirm manually', icon: 'receipt' },
 };
 const cc = invoice.currencycode;
-const amt = (v) => price(v, cc);
+// Show invoice amounts in the invoice's own currency to match what the gateways see.
+const amt = (v) => fmt(v, cc);
 const balance = Number(invoice.balance) || 0;
 // paymethods is already limited to bKash and Stripe card payments by the catalog.
 const methods = paymethods;
@@ -52,8 +53,8 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
           <% if (Number(invoice.total) - balance > 0.001) { %><div><dt><%= t('pay.paid') %></dt><dd>−<%= amt(Number(invoice.total) - balance) %></dd></div><% } %>
         </dl>
         <div class="sum-total"><span><%= t('pay.balance') %></span><strong><%= amt(balance) %></strong></div>
-        <% const billedBal = billedAs(balance, cc); if (billedBal) { %>
-          <p class="sum-note"><%= t('cur.billed', { amount: billedBal }) %></p>
+        <% const displayBal = convert(balance, cc); if (displayBal && cc !== displayCurrency.code) { %>
+          <p class="sum-note">≈ <%= displayBal %></p>
         <% } %>
         <button type="submit" class="btn red sum-cta"><%= t('pay.continue') %> <%- icon('arrow') %></button>
         <p class="sum-secure"><%- icon('lock') %><%= t('pay.secureInApp') %></p>

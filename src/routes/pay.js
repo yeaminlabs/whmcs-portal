@@ -11,7 +11,7 @@ const config = require('../config');
 const whmcs = require('../lib/whmcs');
 const stripe = require('../lib/payments/stripe');
 const bkash = require('../lib/payments/bkash');
-const { conversion, recordPayment } = require('../lib/payments/record');
+const { recordPayment } = require('../lib/payments/record');
 const currency = require('../lib/currency');
 const { ownedInvoice } = require('../lib/ownership');
 const { requireLogin } = require('../middleware/auth');
@@ -24,10 +24,11 @@ const BKASH_GATEWAY = 'bkashcheckoutUrl';
 const origin = (req) => `${req.protocol}://${req.get('host')}`;
 const due = (invoice) => Math.max(0, Number(invoice.balance) || 0);
 
-async function invoiceCurrencyId(invoice) {
-  const list = await currency.listCurrencies();
-  const c = list.find((x) => x.code === invoice.currencycode);
-  return c ? c.id : (list[0] && list[0].id);
+/** Resolves the invoice's currency from the list, using currencyprefix as a secondary key. */
+function invoiceCurrencyFrom(invoice, list) {
+  return list.find((c) => c.code === invoice.currencycode)
+      || list.find((c) => invoice.currencyprefix && c.prefix === invoice.currencyprefix)
+      || list[0];
 }
 
 async function setGateway(invoice, gateway) {
@@ -42,8 +43,11 @@ const notFound = (res) => res.status(404).render('error', { title: 'Not found', 
 async function stripeAmount(invoice) {
   const amount = due(invoice);
   const list = await currency.listCurrencies();
-  const from = list.find((c) => c.code === invoice.currencycode) || list[0];
-  const to = list.find((c) => c.id === config.stripe.currencyId) || from;
+  const from = invoiceCurrencyFrom(invoice, list);
+  // Prefer explicit STRIPE_CURRENCY_ID; fall back to USD; last resort: invoice currency.
+  const to = list.find((c) => c.id === config.stripe.currencyId)
+           || list.find((c) => c.code === 'USD')
+           || from;
   const charge = currency.convertAmount(amount, from, to) ?? amount;
   return { amount, charge, minor: Math.round(charge * 100), currency: to };
 }
@@ -144,8 +148,14 @@ stripeWebhook.post('/webhooks/stripe', express.raw({ type: '*/*', limit: '1mb' }
 async function bkashAmounts(invoice) {
   const amount = due(invoice);
   const fee = config.bkash.feePercent > 0 ? (config.bkash.feePercent / 100) * amount : 0;
-  const conv = await conversion(await invoiceCurrencyId(invoice), config.bkash.currencyId);
-  return { amount, fee, total: Math.ceil((amount + fee) * conv.rate) };
+  const list = await currency.listCurrencies();
+  const fromCur = invoiceCurrencyFrom(invoice, list);
+  // Prefer explicit BKASH_CURRENCY_ID; fall back to BDT (bKash's native currency).
+  const toCur = list.find((c) => c.id === config.bkash.currencyId)
+              || list.find((c) => c.code === 'BDT')
+              || fromCur;
+  const rate = fromCur.id === toCur.id ? 1 : (currency.convertAmount(1, fromCur, toCur) ?? 1);
+  return { amount, fee, total: Math.ceil((amount + fee) * rate) };
 }
 
 async function startBkash(req, res, invoice) {
