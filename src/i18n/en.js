@@ -6,6 +6,10 @@ module.exports = {
   'a11y.skip': 'Skip to content',
   'a11y.primary': 'Primary',
 
+  'beta.title': 'Console is in beta.',
+  'beta.body': "It's open for testing and bug reports. Your billing and account access here stays fully available with no interruption.",
+  'beta.dismiss': 'Dismiss this notice',
+
   'nav.dashboard': 'Dashboard',
   'nav.groupManage': 'Manage',
   'nav.services': 'My services',

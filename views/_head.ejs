@@ -94,6 +94,25 @@ const isPublic = !(session && session.clientId) && typeof publicPage !== 'undefi
 })();
 </script>
 <a class="skip" href="#main"><%= t('a11y.skip') %></a>
+<div class="beta-banner" id="betaBanner" role="note">
+  <p><strong><%= t('beta.title') %></strong> <%= t('beta.body') %></p>
+  <button type="button" class="beta-banner-close" id="betaBannerClose" aria-label="<%= t('beta.dismiss') %>"><%- icon('close') %></button>
+</div>
+<script>
+(() => {
+  try {
+    var KEY = 'snbd.betaBanner.dismissed';
+    var el = document.getElementById('betaBanner');
+    if (!el) return;
+    if (localStorage.getItem(KEY) === '1') { el.remove(); return; }
+    var btn = document.getElementById('betaBannerClose');
+    if (btn) btn.addEventListener('click', function () {
+      try { localStorage.setItem(KEY, '1'); } catch (e) { /* storage unavailable */ }
+      el.remove();
+    });
+  } catch (e) { /* storage unavailable */ }
+})();
+</script>
 <%
 const FLAGS = {
   bd: '<rect width="60" height="40" fill="#006A4E"/><circle cx="26" cy="20" r="11" fill="#F42A41"/>',
