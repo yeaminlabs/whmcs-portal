@@ -74,6 +74,9 @@ app.use(require('./routes/pay').stripeWebhook);
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
+// anime.js (auth page motion) is served from the installed npm package, so the
+// browser build always matches the version pinned in package.json.
+app.use('/vendor/animejs', express.static(path.join(__dirname, '..', 'node_modules', 'animejs', 'dist', 'bundles'), { maxAge: '7d' }));
 
 // The legacy EJS portal is the canonical client area. Keep the separately built
 // Astryx client available for development, but send its public shell back to

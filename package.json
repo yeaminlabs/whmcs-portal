@@ -17,6 +17,7 @@
     "@astryxdesign/core": "^0.7.16",
     "@astryxdesign/theme-neutral": "^0.7.16",
     "@stylexjs/stylex": "^0.19.2",
+    "animejs": "^4.5.0",
     "axios": "^1.7.7",
     "better-sqlite3": "^13.2.0",
     "dotenv": "^16.4.5",
