@@ -408,6 +408,12 @@ tfoot tr.tot td{color:var(--ink);font-weight:600}
 .hint{font-size:13px;color:var(--g500);margin:6px 0 12px}
 .btn.danger{color:var(--bad);border-color:var(--bad-line)}
 .btn.danger:hover{background:var(--bad-bg);color:var(--bad)}
+.cancel-retention{display:flex;flex-direction:column;gap:4px}
+.cancel-alts{margin:4px 0 12px;padding-left:18px;font-size:13px;color:var(--g700)}
+.cancel-alts li{margin:4px 0}
+.cancel-panel summary{list-style:none;display:inline-flex;width:fit-content}
+.cancel-panel summary::-webkit-details-marker{display:none}
+.cancel-panel summary:hover{cursor:pointer}
 .msg.staff{background:var(--g50)}
 
 /* domain search */

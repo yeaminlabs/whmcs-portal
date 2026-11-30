@@ -566,13 +566,47 @@ router.post('/services/:id/upgrade', async (req, res) => {
     res.render('service-detail', { title: service.name || 'Service', service, upgrades: [], ordered: data, error: null });
   } catch (e) { res.render('error', { title: 'Upgrade failed', message: e.message, back: '/services' }); }
 });
+const CANCEL_REASONS = new Set(['too_expensive', 'not_needed', 'switching_provider', 'performance', 'support', 'other']);
+
 router.post('/services/:id/cancel', async (req, res) => {
+  const t = res.locals.t;
   try {
     const service = await ownedService(req.session.clientId, cleanInt(req.params.id));
     if (!service) return notFound(res, '/services');
     const type = req.body.type === 'Immediate' ? 'Immediate' : 'End of Billing Period';
-    const data = await whmcs.call('AddCancelRequest', { serviceid: service.id, type, reason: cleanStr(req.body.reason || 'No longer needed', 500) });
-    if (data.result !== 'success') throw new Error(data.message || 'Cancellation request failed');
+
+    const reasonCategory = CANCEL_REASONS.has(req.body.reasonCategory) ? req.body.reasonCategory : null;
+    const reasonDetails = cleanStr(req.body.reasonDetails || '', 500).trim();
+    if (!reasonCategory || reasonDetails.length < 20) throw new Error(t('svc.cancelReasonRequired'));
+
+    // A short typed confirmation makes this a deliberate act, not a misclick — not a hidden/obstructed flow.
+    const confirmName = cleanStr(req.body.confirmName || '', 253).trim().toLowerCase();
+    const expected = String(service.domain || service.name || '').trim().toLowerCase();
+    if (!expected || confirmName !== expected) throw new Error(t('svc.cancelConfirmMismatch'));
+
+    const reason = `[${reasonCategory}] ${reasonDetails}`;
+
+    if (type === 'Immediate') {
+      // Immediate/early termination is staff-assisted (a support ticket), not one-click self-service.
+      // Self-service cancellation (end of billing period) remains fully available below.
+      const depts = listOf(await globalData('GetSupportDepartments', 60 * MIN), 'departments');
+      const deptid = (depts.find((d) => /billing/i.test(d.name)) || depts[0] || {}).id;
+      if (!deptid) throw new Error(t('svc.cancelFail'));
+      const data = await whmcs.call('OpenTicket', {
+        clientid: req.session.clientId,
+        deptid,
+        subject: t('svc.cancelTicketSubject', { name: service.name || service.id }),
+        message: `${t('svc.cancelTicketBody', { name: service.name || service.id, id: service.id })}\n\n${reason}`,
+        priority: 'High',
+      });
+      if (data.result !== 'success') throw new Error(data.message || t('svc.cancelFail'));
+      req.session.flash = { type: 'ok', text: t('svc.cancelTicketSent') };
+      return res.redirect('/services');
+    }
+
+    const data = await whmcs.call('AddCancelRequest', { serviceid: service.id, type, reason });
+    if (data.result !== 'success') throw new Error(data.message || t('svc.cancelFail'));
+    req.session.flash = { type: 'ok', text: t('svc.cancelRequested') };
     res.redirect('/services');
   } catch (e) { res.render('error', { title: 'Cancel failed', message: e.message, back: '/services' }); }
 });
