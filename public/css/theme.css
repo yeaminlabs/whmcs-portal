@@ -168,12 +168,12 @@ body.nav-collapsed .snav-link:focus-visible,body.nav-collapsed .snav-toggle:focu
    Left: dark form panel. Right: retro-TV scene (SVG) animated with anime.js.
    Shared by login, register, forgot/reset password and 2FA pages.
    ========================================================================== */
-.authwrap{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:32px 20px;overflow:auto;background:radial-gradient(900px 520px at 80% 35%,rgba(255,130,80,.55),transparent 65%),radial-gradient(700px 380px at 10% 0%,rgba(38,120,130,.5),transparent 70%),linear-gradient(180deg,#17363f 0%,#3f2c33 42%,#b5402c 74%,#3a1a12 100%)}
+.authwrap{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:32px 20px;overflow:auto;background:radial-gradient(900px 520px at 80% 35%,rgba(220,38,38,.5),transparent 65%),radial-gradient(700px 380px at 10% 0%,rgba(80,20,30,.55),transparent 70%),linear-gradient(180deg,#1a0a0e 0%,#2d1216 42%,#7f1d1d 74%,#1a0505 100%)}
 .authwrap::before{display:none}
 .auth-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;max-width:900px;min-height:580px;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.22);box-shadow:0 40px 90px -30px rgba(0,0,0,.7)}
 
 /* Left: dark form panel */
-.auth-pane{position:relative;display:flex;flex-direction:column;min-width:0;background:linear-gradient(180deg,#1f1a18 0%,#120e0d 100%);color:#fff;overflow:hidden auto}
+.auth-pane{position:relative;display:flex;flex-direction:column;min-width:0;background:linear-gradient(180deg,#1c0c0e 0%,#0f0708 100%);color:#fff;overflow:hidden auto}
 .auth-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.5rem 2rem 0}
 .auth-brand{display:inline-flex;align-items:center;gap:.55rem;color:#fff;font-weight:800;font-size:.9375rem;letter-spacing:.02em;text-decoration:none}
 .auth-brand img{width:2rem;height:2rem;border-radius:9px}
@@ -201,13 +201,13 @@ body.nav-collapsed .snav-link:focus-visible,body.nav-collapsed .snav-toggle:focu
 .authwrap .lf-remember{color:rgba(255,255,255,.65);margin:4px 0 18px}
 .authwrap .lf-remember label{color:rgba(255,255,255,.7);white-space:nowrap}
 .authwrap .lf-remember input{accent-color:#fff}
-.authwrap .lf-remember a{color:#ff9b84;font-weight:500}
+.authwrap .lf-remember a{color:#fca5a5;font-weight:500}
 .authwrap .login-submit{background:#fff;color:#111;box-shadow:none;border-radius:12px;font-weight:700;height:46px;font-size:.9375rem;letter-spacing:.01em;transition:background .2s,transform .2s}
 .authwrap .login-submit:hover{background:#e5e7eb;transform:translateY(-1px)}
 .authwrap .login-divider{border-top-color:rgba(255,255,255,.1);margin:20px 0}
-.authwrap .login-alt{color:rgba(255,255,255,.55)}.authwrap .login-alt a{color:#ff9b84}
+.authwrap .login-alt{color:rgba(255,255,255,.55)}.authwrap .login-alt a{color:#fca5a5}
 .authwrap .alert{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#e5e7eb}
-.authwrap .alert.err{background:rgba(190,48,69,.22);border-color:rgba(255,130,140,.45);color:#ffd6dc}
+.authwrap .alert.err{background:rgba(220,38,38,.22);border-color:rgba(248,113,113,.45);color:#fecaca}
 .authwrap .google-wrap{display:grid;justify-items:center;min-height:2.75rem;min-width:0;max-width:100%;overflow:hidden;margin:0}
 .authwrap .google-wrap .g_id_signin{width:100%;display:flex;justify-content:center}
 /* Register / password pages: same dark form styling as the login inputs */
@@ -229,7 +229,7 @@ body.nav-collapsed .snav-link:focus-visible,body.nav-collapsed .snav-toggle:focu
 .authwrap .auth-submit:hover{background:#e5e7eb}
 .authwrap .auth-submit .ico{width:16px;height:16px}
 .authwrap .auth-alt{margin:18px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.6)}
-.authwrap .auth-alt a{color:#ff9b84;font-weight:600;text-decoration:none}
+.authwrap .auth-alt a{color:#fca5a5;font-weight:600;text-decoration:none}
 .authwrap .auth-alt a:hover{text-decoration:underline}
 .auth-foot{flex:none;display:flex;align-items:center;justify-content:space-between;padding:.8rem 2rem 1rem;color:rgba(255,255,255,.42);font-size:.75rem;border-top:1px solid rgba(255,255,255,.08)}
 .auth-foot a{color:rgba(255,255,255,.7);font-weight:500}
@@ -237,7 +237,7 @@ body.nav-collapsed .snav-link:focus-visible,body.nav-collapsed .snav-toggle:focu
 
 /* Right: scene */
 .auth-pane{order:1}
-.auth-side{position:relative;order:2;overflow:hidden;isolation:isolate;background:#b5402c}
+.auth-side{position:relative;order:2;overflow:hidden;isolation:isolate;background:#991b1b}
 .as-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .as-sun,.as-screen-glow,.as-cloud{transform-box:fill-box;transform-origin:center}
 .as-cloud{opacity:.22}
