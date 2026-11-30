@@ -14,14 +14,56 @@
 <% } %>
 
 <% if (['Active', 'Suspended', 'Pending'].includes(service.status)) { %>
-<section class="panel">
+<% const confirmText = String(service.domain || service.name || '').trim(); %>
+<section class="panel cancel-panel">
   <header><%= t('svc.cancel') %></header>
-  <form method="post" action="/services/<%= service.id %>/cancel" class="pad-form" onsubmit="return confirm(<%= JSON.stringify(t('svc.cancelConfirm')) %>)">
-    <label><%= t('svc.when') %>
-      <select name="type"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option><option value="Immediate"><%= t('svc.immediate') %></option></select>
-    </label>
-    <label><%= t('svc.reason') %><textarea name="reason" rows="3" required></textarea></label>
-    <button type="submit" class="btn ghost danger"><%= t('svc.cancelCta') %></button>
-  </form>
+  <div class="pad-form cancel-retention">
+    <p><%= t('svc.cancelIntro') %></p>
+    <p class="alert err"><%= t('svc.cancelLoses') %></p>
+    <ul class="cancel-alts">
+      <% if (upgrades && upgrades.length && service.status === 'Active') { %><li><%= t('svc.cancelAltDowngrade') %></li><% } %>
+      <li><%- t('svc.cancelAltSupport', { link: `<a href="/tickets/new">${t('svc.cancelAltSupportLink')}</a>` }) %></li>
+    </ul>
+    <details id="cancelDetails-<%= service.id %>">
+      <summary class="btn ghost danger"><%= t('svc.cancelShow') %></summary>
+      <form method="post" action="/services/<%= service.id %>/cancel" class="pad-form" id="cancelForm-<%= service.id %>">
+        <label><%= t('svc.when') %>
+          <select name="type" class="cancelType" data-for="<%= service.id %>"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option><option value="Immediate"><%= t('svc.immediate') %></option></select>
+        </label>
+        <p class="hint immediateHint" data-for="<%= service.id %>" hidden><%= t('svc.immediateHint') %></p>
+        <label><%= t('svc.reasonCategory') %>
+          <select name="reasonCategory" required>
+            <option value=""><%= t('svc.reasonPick') %></option>
+            <% ['too_expensive','not_needed','switching_provider','performance','support','other'].forEach(r => { %>
+            <option value="<%= r %>"><%= t('svc.reason.' + r) %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label><%= t('svc.reason') %><textarea name="reasonDetails" rows="3" minlength="20" required></textarea></label>
+        <label><%= t('svc.confirmName', { name: confirmText }) %><input type="text" name="confirmName" class="confirmName" data-for="<%= service.id %>" autocomplete="off" required></label>
+        <button type="submit" class="btn ghost danger cancelSubmit" data-for="<%= service.id %>" disabled><%= t('svc.cancelCta') %></button>
+      </form>
+    </details>
+  </div>
 </section>
+<script>
+(function () {
+  var id = <%- JSON.stringify(String(service.id)) %>;
+  var expected = <%- JSON.stringify(confirmText.toLowerCase()) %>;
+  var input = document.querySelector('.confirmName[data-for="' + id + '"]');
+  var btn = document.querySelector('.cancelSubmit[data-for="' + id + '"]');
+  var typeSel = document.querySelector('.cancelType[data-for="' + id + '"]');
+  var hint = document.querySelector('.immediateHint[data-for="' + id + '"]');
+  if (input && btn) {
+    input.addEventListener('input', function () {
+      btn.disabled = input.value.trim().toLowerCase() !== expected;
+    });
+  }
+  if (typeSel && hint) {
+    var sync = function () { hint.hidden = typeSel.value !== 'Immediate'; };
+    typeSel.addEventListener('change', sync);
+    sync();
+  }
+})();
+</script>
 <% } %>
