@@ -46,6 +46,7 @@ const isPublic = !(session && session.clientId) && typeof publicPage !== 'undefi
 <link rel="icon" type="image/webp" href="/img/favicon.webp">
 <link rel="preload" href="/fonts/inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <% if (lang === 'bn') { %><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"><% } %>
+<% if (!(session && session.clientId) && !(typeof publicPage !== 'undefined' && publicPage)) { %><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap"><% } %>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/theme.css">
 <% if (ti === 'Contact') { %><link rel="stylesheet" href="/css/contact.css"><% } %>
@@ -272,51 +273,109 @@ const nextQ = encodeURIComponent(cp);
 <div class="authwrap">
   <div class="auth-inner">
     <aside class="auth-side" aria-hidden="true">
-      <svg class="as-scene" viewBox="0 0 440 600" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <svg class="as-scene" viewBox="0 0 490 680" preserveAspectRatio="xMidYMax slice" focusable="false">
         <defs>
           <linearGradient id="asSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1a0a10"/>
-            <stop offset=".42" stop-color="#4c1118"/>
-            <stop offset=".7" stop-color="#b91c1c"/>
-            <stop offset="1" stop-color="#dc2626"/>
+            <stop offset="0" stop-color="#5f93ea"/>
+            <stop offset=".45" stop-color="#8fc0f4"/>
+            <stop offset="1" stop-color="#bfe3fb"/>
+          </linearGradient>
+          <linearGradient id="asMtnBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1f8fe0"/>
+            <stop offset="1" stop-color="#2f6fd6"/>
+          </linearGradient>
+          <linearGradient id="asMtnMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#63c8ef"/>
+            <stop offset="1" stop-color="#3aa3e6"/>
+          </linearGradient>
+          <linearGradient id="asMtnFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3f86e4"/>
+            <stop offset="1" stop-color="#2f62cc"/>
+          </linearGradient>
+          <linearGradient id="asHillFar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d4f05a"/>
+            <stop offset="1" stop-color="#7cc53a"/>
+          </linearGradient>
+          <linearGradient id="asHillNear" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9edc58"/>
+            <stop offset="1" stop-color="#5fb64a"/>
+          </linearGradient>
+          <linearGradient id="asPath" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f3f6a6"/>
+            <stop offset="1" stop-color="#e9f06a"/>
+          </linearGradient>
+          <radialGradient id="asCanopy" cx=".38" cy=".32" r=".7">
+            <stop offset="0" stop-color="#e8d25a"/>
+            <stop offset="1" stop-color="#b9a52a"/>
+          </radialGradient>
+          <radialGradient id="asBush" cx=".38" cy=".32" r=".7">
+            <stop offset="0" stop-color="#9ccf5c"/>
+            <stop offset="1" stop-color="#5f9c35"/>
+          </radialGradient>
+          <linearGradient id="asBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f1fbd8"/>
+            <stop offset="1" stop-color="#bfe58a"/>
           </linearGradient>
           <radialGradient id="asGlow" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stop-color="#fecaca" stop-opacity=".95"/>
-            <stop offset=".45" stop-color="#f87171" stop-opacity=".55"/>
-            <stop offset="1" stop-color="#dc2626" stop-opacity="0"/>
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".7"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
           </radialGradient>
         </defs>
-        <rect width="440" height="600" fill="url(#asSky)"/>
-        <circle class="as-sun" cx="220" cy="300" r="170" fill="url(#asGlow)"/>
-        <circle cx="220" cy="300" r="62" fill="#fca5a5"/>
-        <g class="as-cloud"><ellipse cx="70" cy="150" rx="50" ry="11" fill="#fecdd3"/><ellipse cx="94" cy="142" rx="26" ry="13" fill="#fecdd3"/></g>
-        <g class="as-cloud"><ellipse cx="60" cy="236" rx="40" ry="9" fill="#fecdd3"/><ellipse cx="80" cy="229" rx="20" ry="10" fill="#fecdd3"/></g>
-        <path d="M0 380C90 335 170 352 232 356 306 360 370 326 440 342V600H0Z" fill="#7f1d1d" opacity=".85"/>
-        <path d="M0 418C96 378 186 404 262 402 334 400 392 376 440 384V600H0Z" fill="#450a0a"/>
-        <path d="M0 462C110 438 200 470 300 462 362 456 410 446 440 452V600H0Z" fill="#1c0505"/>
-        <g transform="translate(118 300)">
-          <ellipse cx="104" cy="182" rx="112" ry="12" fill="#0d0706" opacity=".4"/>
+        <rect width="490" height="680" fill="url(#asSky)"/>
+        <circle class="as-sun" cx="400" cy="90" r="120" fill="url(#asGlow)"/>
+        <!-- mountains -->
+        <path d="M0 40C40 30 70 70 92 130 116 196 140 250 200 252 250 254 270 190 330 150 392 108 450 96 490 104V420H0Z" fill="url(#asMtnBack)"/>
+        <path d="M150 260C200 220 250 160 330 148 400 138 450 160 490 178V420H150Z" fill="url(#asMtnMid)" opacity=".95"/>
+        <g class="as-cloud"><ellipse cx="370" cy="98" rx="46" ry="34" fill="#e6effc"/><ellipse cx="430" cy="78" rx="48" ry="40" fill="#eef4fd"/><ellipse cx="300" cy="118" rx="38" ry="26" fill="#dfe9fb"/><ellipse cx="470" cy="112" rx="34" ry="26" fill="#e6effc"/><rect x="262" y="110" width="228" height="34" rx="17" fill="#e6effc"/></g>
+        <g class="as-cloud"><ellipse cx="90" cy="70" rx="34" ry="12" fill="#dbe7fb" opacity=".7"/><ellipse cx="108" cy="62" rx="20" ry="12" fill="#e6effc" opacity=".7"/></g>
+        <path d="M0 196C60 200 110 270 160 306 214 344 250 300 300 252 352 202 420 196 490 222V440H0Z" fill="url(#asMtnFront)"/>
+        <!-- hills -->
+        <path d="M0 318C80 300 160 300 240 316 320 332 400 322 490 300V680H0Z" fill="url(#asHillFar)"/>
+        <path d="M250 360C320 330 410 330 490 350V680H250Z" fill="#6fbf45" opacity=".55"/>
+        <path d="M0 448C110 418 240 412 340 430 410 442 460 448 490 446V680H0Z" fill="url(#asHillNear)"/>
+        <!-- winding path -->
+        <path d="M490 470C400 470 290 476 220 500 140 528 92 566 96 606 100 646 170 662 236 680H490Z" fill="url(#asPath)"/>
+        <path d="M0 600C60 602 140 610 210 640 236 652 250 666 254 680H0Z" fill="#5fb04a" opacity=".55"/>
+        <!-- tree + bushes -->
+        <g class="as-tree">
+          <path d="M126 382 122 300M124 350 104 330M124 360 148 344" stroke="#7a4a2a" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <circle cx="72" cy="346" r="32" fill="url(#asBush)"/>
+          <circle cx="172" cy="338" r="26" fill="url(#asBush)"/>
+          <circle cx="122" cy="282" r="46" fill="url(#asCanopy)"/>
+          <ellipse cx="120" cy="404" rx="20" ry="11" fill="#bde86a"/>
+          <ellipse cx="146" cy="404" rx="18" ry="11" fill="#a6dc4c"/>
+        </g>
+        <!-- mascot: friendly SNBD TV sitting on the hill -->
+        <g transform="translate(262 378) scale(.86)">
+          <ellipse cx="96" cy="208" rx="96" ry="12" fill="#2f6d2a" opacity=".25"/>
           <g class="as-tv-wrap">
             <g class="as-tv">
-              <path d="M172 20 196 8V150L172 170Z" fill="#2f4256"/>
-              <rect x="0" y="10" width="172" height="160" rx="18" fill="#4d6780"/>
-              <rect x="14" y="26" width="144" height="122" rx="14" fill="#b91c1c"/>
-              <rect x="24" y="36" width="124" height="102" rx="10" fill="#f6e3a1"/>
-              <rect class="as-screen-glow" x="24" y="36" width="124" height="102" rx="10" fill="#fff6cc" opacity=".2"/>
-              <text x="86" y="92" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-size="28" fill="#2b2320" letter-spacing="-1">SNBD</text>
-              <text x="86" y="108" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, Arial, sans-serif" font-weight="600" font-size="9" fill="#2b2320" letter-spacing="3">HOST</text>
-              <rect x="140" y="150" width="10" height="7" rx="2" fill="#ef4444"/>
-              <circle cx="156" cy="46" r="4" fill="#2f4256"/>
-              <rect x="34" y="168" width="104" height="12" rx="4" fill="#2f4256"/>
+              <path d="M70 24 52 -6M122 24 140 -6" stroke="#a7d95a" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="52" cy="-8" r="7" fill="#d8f37a"/>
+              <circle cx="140" cy="-8" r="7" fill="#d8f37a"/>
+              <rect x="0" y="22" width="192" height="150" rx="34" fill="url(#asBody)"/>
+              <rect x="18" y="40" width="156" height="112" rx="24" fill="#26331a"/>
+              <rect class="as-screen-glow" x="18" y="40" width="156" height="112" rx="24" fill="#d8f37a" opacity=".18"/>
+              <circle cx="72" cy="92" r="7" fill="#f4fbe4"/>
+              <circle cx="120" cy="92" r="7" fill="#f4fbe4"/>
+              <circle cx="74" cy="90" r="2.4" fill="#26331a"/>
+              <circle cx="122" cy="90" r="2.4" fill="#26331a"/>
+              <path d="M84 110C90 118 102 118 108 110" stroke="#f4fbe4" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <ellipse cx="54" cy="112" rx="9" ry="5" fill="#f2a5a5" opacity=".55"/>
+              <ellipse cx="138" cy="112" rx="9" ry="5" fill="#f2a5a5" opacity=".55"/>
+              <text x="96" y="66" text-anchor="middle" font-family="Inter, -apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-size="11" fill="#d8f37a" letter-spacing="2.5">SNBD</text>
+              <rect x="40" y="170" width="30" height="34" rx="14" fill="#c6e98e"/>
+              <rect x="122" y="170" width="30" height="34" rx="14" fill="#c6e98e"/>
+              <ellipse cx="38" cy="206" rx="16" ry="9" fill="#8fcf4a"/>
+              <ellipse cx="160" cy="206" rx="16" ry="9" fill="#8fcf4a"/>
             </g>
           </g>
         </g>
-        <path d="M0 520C120 500 300 516 440 504V600H0Z" fill="#0f0505"/>
       </svg>
     </aside>
     <div class="auth-pane">
       <div class="auth-top">
-        <a class="auth-brand" href="/" tabindex="-1"><img src="/img/snbd-mark.png" alt="" width="32" height="32"><span>SNBD HOST</span></a>
+        <a class="auth-brand" href="/" tabindex="-1"><span>SNBD HOST</span></a>
         <div class="auth-prefs">
           <% prefsMenu() %>
         </div>

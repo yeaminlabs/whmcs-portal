@@ -5,32 +5,29 @@ const pwHide = t('auth.hidePassword');
 %>
 <div class="login-card" aria-labelledby="login-title">
   <div class="login-head">
-    <h1 id="login-title"><%= t('auth.welcome') %> <span class="hi-emoji" aria-label="waving hand">👋</span></h1>
-  </div>
-  <div class="login-toggle">
-    <a href="/login" class="toggle active"><%= t('auth.signIn') %></a>
-    <a href="/register" class="toggle"><%= t('auth.create') %></a>
+    <h1 id="login-title"><%= t('auth.welcomeBack') %></h1>
+    <p class="login-sub"><%= t('auth.loginSub') %></p>
   </div>
   <% if (mock) { %><p class="alert"><%= t('auth.demo') %> <code>demo@example.com / demo1234</code></p><% } %>
   <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
   <form method="post" action="/login" class="login-form" id="login-form" aria-label="Log in">
     <input type="hidden" name="next" value="<%= next || '' %>">
     <div class="lf-field">
-      <label class="lf-label" for="email">* <%= t('prof.email') %></label>
+      <label class="lf-label" for="email"><%= t('prof.email') %></label>
       <input type="email" name="email" id="email" required autocomplete="email" placeholder="your@email.com">
     </div>
     <div class="lf-field lf-pw">
-      <label class="lf-label" for="pw">* <%= t('auth.password') %></label>
-      <input type="password" name="password" id="pw" required autocomplete="current-password" placeholder="••••••••">
-      <button type="button" class="lf-eye" id="pwToggle" aria-label="<%= pwShow %>" aria-pressed="false"><%- icon('eye') %></button>
+      <label class="lf-label" for="pw"><%= t('auth.password') %></label>
+      <input type="password" name="password" id="pw" required autocomplete="current-password" placeholder="<%= t('auth.password') %>">
+      <button type="button" class="lf-eye lf-show" id="pwToggle" aria-label="<%= pwShow %>" aria-pressed="false"><%= t('auth.show') %></button>
     </div>
     <div class="lf-remember">
       <label><input type="checkbox" name="remember" value="1"><span><%= t('auth.remember') %></span></label>
       <a href="/forgot-password"><%= t('auth.forgot') %></a>
     </div>
-    <button type="submit" class="login-submit"><%= t('auth.signIn') %></button>
+    <button type="submit" class="login-submit"><span><%= t('auth.loginBtn') %></span><svg class="ls-arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
-  <hr class="login-divider" aria-hidden="true">
+  <p class="login-or" aria-hidden="true"><%= t('auth.orWord') %></p>
   <div class="google-wrap" id="google-wrap">
     <div id="g_id_onload"
          data-client_id="<%= googleClientId %>"
@@ -42,19 +39,20 @@ const pwHide = t('auth.hidePassword');
     <div class="g_id_signin" id="g-button"
          data-type="standard"
          data-shape="rectangular"
-         data-theme="outline"
+         data-theme="filled_black"
          data-text="continue_with"
          data-locale="<%= lang %>"
          data-size="large"
-         data-logo_alignment="left"
-         data-width="400"></div>
+         data-logo_alignment="center"
+         data-width="336"></div>
     <p class="google-error alert err" id="google-error" role="alert" hidden></p>
   </div>
+  <p class="login-alt"><%= t('auth.noAccount') %> <a href="/register"><%= t('auth.signUp') %></a></p>
 </div>
 <script>
 (function(){
   var g=document.getElementById('g-button'),c=document.querySelector('.login-card');
-  if(g&&c){var w=Math.floor(Math.min(400,Math.max(200,c.clientWidth-48)));g.setAttribute('data-width',String(w))}
+  if(g&&c){var w=Math.floor(Math.min(400,Math.max(200,c.clientWidth)));g.setAttribute('data-width',String(w))}
 })();
 (function(){
   var t=document.getElementById('pwToggle'),p=document.getElementById('pw');
@@ -63,6 +61,7 @@ const pwHide = t('auth.hidePassword');
     p.type=show?'text':'password';
     t.setAttribute('aria-pressed',String(show));
     t.setAttribute('aria-label',show?<%- JSON.stringify(pwHide) %>:<%- JSON.stringify(pwShow) %>);
+    t.textContent=show?<%- JSON.stringify(t('auth.hide')) %>:<%- JSON.stringify(t('auth.show')) %>;
   });
 })();
 function showGoogleError(msg){var el=document.getElementById('google-error');if(el){el.textContent=msg;el.hidden=false}}
