@@ -25,9 +25,8 @@ final class Panels
 
         return match ($kind) {
             'hosting' => $this->hosting($service),
-            'n8n' => $module === 'snbd_n8n'
-                ? $this->snbdN8n($service, $vars, $params)
-                : $this->openclaw($service, $vars),
+            'n8n' => $this->snbdN8n($service, $vars, $params),
+            'openclaw' => $this->openclaw($service, $vars),
             'hermes' => $this->hermes($service, $vars, $template),
             'vps' => match ($module) {
                 'ArkHostHetznerVPS' => $this->hetzner($m, $service, $vars),

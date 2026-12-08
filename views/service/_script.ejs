@@ -88,7 +88,8 @@
     box.append(el('strong', null, res.message || L.failed));
     if (res.detail) box.append(' ', el('span', null, res.detail));
     const d = res.data || {};
-    if (res.ok && !d.url && !d.file && !d.password && !d.logs && !d.disk && !d.env && !d.token) {
+    if (res.ok && !d.url && !d.file && !d.password && !d.logs && !d.disk && !d.env && !d.token
+      && !d.models && !d.locked_vars && !d.user_vars && !d.json) {
       const a = el('a', 'svc-refresh', L.refresh);
       a.href = location.pathname;
       box.append(' ', a);
@@ -147,6 +148,21 @@
       const token = el('pre', 'svc-logs');
       token.textContent = JSON.stringify({ token: d.token, ttl: d.ttl, endpoint: d.endpoint, wsUrl: d.wsUrl }, null, 2);
       out.append(token);
+    }
+    if (d.models) {
+      const pre = el('pre', 'svc-logs');
+      pre.textContent = JSON.stringify(d.models, null, 2);
+      out.append(pre);
+    }
+    if (d.locked_vars || d.user_vars) {
+      const pre = el('pre', 'svc-logs');
+      pre.textContent = JSON.stringify({ locked: d.locked_vars || [], custom: d.user_vars || [] }, null, 2);
+      out.append(pre);
+    }
+    if (d.json) {
+      const pre = el('pre', 'svc-logs');
+      pre.textContent = d.json;
+      out.append(pre);
     }
   }
 

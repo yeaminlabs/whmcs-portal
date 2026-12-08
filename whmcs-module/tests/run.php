@@ -387,12 +387,12 @@ test('service.view strips secrets from raw.vars at any depth', function () {
     foreach (['p1', 't1', 'k1', 'p2', 'p3', 'rootpw', '"sp"'] as $secret) {
         check(!str_contains($json, $secret), "secret $secret absent");
     }
-    same('n8n', $p['data']['kind'], 'kind');
+    same('openclaw', $p['data']['kind'], 'kind');
     same([['fn' => 'ClientStart', 'label' => 'Start', 'confirm' => false, 'danger' => false]], $p['data']['actions'], 'only defined whitelisted actions');
     $panel = $p['data']['panel'];
     same('running', $panel['state'], 'panel state');
     same('1 GB', $panel['resources']['ram'], 'ram formatted');
-    same(['url', 'state', 'version', 'resources', 'database', 'mode', 'workers'], array_keys($panel), 'n8n shape complete');
+    same(['url', 'state', 'version', 'resources', 'database', 'mode', 'workers'], array_keys($panel), 'openclaw shape complete');
 });
 
 test('service.view hosting panel, sso list and service fields', function () {

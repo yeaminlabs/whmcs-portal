@@ -1,4 +1,4 @@
-<% const s = service; const KIND_ICON = { hosting: 'globe', n8n: 'bolt', hermes: 'chat', vps: 'cpu', generic: 'server' }; const billed = billedAs(s.recurringamount); %>
+<% const s = service; const KIND_ICON = { hosting: 'globe', n8n: 'bolt', openclaw: 'key', hermes: 'chat', vps: 'cpu', generic: 'server' }; const billed = billedAs(s.recurringamount); %>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/services"><%= t('nav.services') %></a><%- icon('chev') %><span><%= s.name %></span></nav>
 <div class="svc-head">
   <span class="svc-mark" aria-hidden="true"><%- icon(KIND_ICON[kind] || 'server') %></span>

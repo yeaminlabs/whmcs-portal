@@ -4,7 +4,7 @@
 const KIND_BY_MODULE = {
   cpanel: 'hosting',
   snbd_n8n: 'n8n',
-  openclaw_n8n: 'n8n',
+  openclaw_n8n: 'openclaw',
   puqDockerN8N: 'n8n',
   hermesagent: 'hermes',
   ArkHostHetznerVPS: 'vps',
@@ -12,7 +12,7 @@ const KIND_BY_MODULE = {
   puqProxmoxKVM: 'vps',
   snbdpanel: 'vps',
 };
-const KINDS = ['hosting', 'n8n', 'hermes', 'vps', 'generic'];
+const KINDS = ['hosting', 'n8n', 'openclaw', 'hermes', 'vps', 'generic'];
 
 function kindOf(view) {
   // A bridge addon may not know a newer module yet and return `generic`; use

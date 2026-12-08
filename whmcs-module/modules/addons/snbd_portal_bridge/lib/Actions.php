@@ -88,6 +88,7 @@ final class Actions
             return match ($def['via']) {
                 'call' => $this->viaCall($m, $fn, $def),
                 'n8n' => $this->snbdN8n($m, $fn, $def, $args, (int) $service['id'], $clientId),
+                'openclaw' => $this->openclawN8n($m, $fn, $def, $args, (int) $service['id'], $clientId),
                 'hermes_logs' => $this->hermesText($m, 'viewlogs', $def, ['Failed to fetch logs']),
                 'hermes_health' => $this->hermesText($m, 'healthcheck', $def, ['SSH Connection failed', 'No instance mapping']),
                 'hermes_password' => $this->hermesPassword($m, $def),
@@ -324,6 +325,185 @@ final class Actions
             'custom' => $split['custom'] ?? [],
             'writable' => (string) ($row['provenance'] ?? 'native') === 'native',
         ];
+    }
+
+    // ---------------------------------------------------------------- openclaw_n8n
+
+    /**
+     * Mirrors openclaw_n8n_handleAjax(). That handler requires a browser-posted $_POST and
+     * CSRF session, so the bridge calls the same ContainerManager / Definition classes directly.
+     */
+    private function openclawN8n(ModuleHandle $m, string $fn, array $def, array $args, int $serviceId, int $clientId): array
+    {
+        $manager = '\\OpenClawN8n\\Lib\\ContainerManager';
+        $definition = '\\OpenClawN8n\\Services\\OpenClaw\\Definition';
+        $params = $m->params();
+        $row = $this->store->moduleRow('mod_openclaw_n8n_services', 'hosting_id', $serviceId) ?? [];
+
+        return $m->run(function () use ($manager, $definition, $params, $row, $fn, $def, $args, $serviceId, $clientId): array {
+            if (!class_exists($manager)) {
+                throw BridgeError::module('The OpenClaw module library is not available.');
+            }
+            $mgr = new $manager($params);
+            $audit = static function (string $what, string $detail = '') use ($serviceId, $clientId): void {
+                $guard = '\\OpenClawN8n\\Lib\\SecurityGuard';
+                if (class_exists($guard) && method_exists($guard, 'auditLog')) {
+                    $guard::auditLog($serviceId, 'client', $clientId, $what, $detail);
+                }
+            };
+            $done = static function (mixed $r, ?string $okMessage = null) use ($def): array {
+                if (!is_array($r) || empty($r['success'])) {
+                    throw BridgeError::module(Sanitize::message(is_array($r) ? ($r['message'] ?? null) : $r));
+                }
+                return [
+                    'message' => Sanitize::message($r['message'] ?? null, $okMessage ?? $def['done']),
+                    'data' => is_array($r['data'] ?? null) ? $r['data'] : [],
+                ];
+            };
+
+            switch ($fn) {
+                case 'get_models':
+                    $r = $mgr->getModels($serviceId);
+                    $out = $done($r);
+                    $out['data']['models'] = $r['models'] ?? [];
+                    $out['data']['providers'] = class_exists($definition) ? ($definition::get()['api_key_providers'] ?? []) : [];
+                    return $out;
+
+                case 'save_api_key':
+                    $provider = strtoupper(preg_replace('/[^A-Z0-9_]/', '', (string) ($args['provider'] ?? '')));
+                    $apiKey = trim((string) ($args['apiKey'] ?? ''));
+                    if ($provider === '' || $apiKey === '') {
+                        throw BridgeError::badRequest('args.provider and args.apiKey are required.');
+                    }
+                    if (class_exists($definition)) {
+                        $allowlist = array_column($definition::get()['api_key_providers'] ?? [], 'key');
+                        if (!in_array($provider, $allowlist, true)) {
+                            throw BridgeError::badRequest('Unknown provider.');
+                        }
+                    }
+                    $out = $done($mgr->updateEnvVars($serviceId, [$provider => $apiKey]), 'API key saved.');
+                    $audit('update_api_key', $provider);
+                    return $out;
+
+                case 'update_model':
+                    $model = trim((string) ($args['model'] ?? ''));
+                    if ($model === '') {
+                        throw BridgeError::badRequest('args.model is required.');
+                    }
+                    $out = $done($mgr->updatePrimaryModel($serviceId, $model), 'Primary model updated.');
+                    $audit('update_model', $model);
+                    return $out;
+
+                case 'get_env_vars':
+                    return $done($mgr->getEnvVarsForClient($serviceId));
+
+                case 'set_env_var':
+                    $key = trim((string) ($args['key'] ?? ''));
+                    $value = (string) ($args['value'] ?? '');
+                    if ($key === '') {
+                        throw BridgeError::badRequest('args.key is required.');
+                    }
+                    $out = $done($mgr->setUserEnvVar($serviceId, $key, $value), 'Variable saved.');
+                    $audit('set_env_var', $key);
+                    return $out;
+
+                case 'delete_env_var':
+                    $key = trim((string) ($args['key'] ?? ''));
+                    if ($key === '') {
+                        throw BridgeError::badRequest('args.key is required.');
+                    }
+                    $out = $done($mgr->deleteUserEnvVar($serviceId, $key), 'Variable deleted.');
+                    $audit('delete_env_var', $key);
+                    return $out;
+
+                case 'save_user_env_vars':
+                    $vars = $args['vars'] ?? null;
+                    if (!is_array($vars)) {
+                        throw BridgeError::badRequest('args.vars must be an object.');
+                    }
+                    $userVars = [];
+                    foreach ($vars as $k => $v) {
+                        if (!is_string($k) && !is_int($k)) {
+                            continue;
+                        }
+                        $userVars[(string) $k] = is_scalar($v) ? (string) $v : '';
+                    }
+                    $out = $done($mgr->saveUserEnvVars($serviceId, $userVars), 'Environment saved.');
+                    $audit('save_user_env_vars', (string) count($userVars));
+                    return $out;
+
+                case 'get_json':
+                    return ['message' => $def['done'], 'data' => ['json' => $mgr->getJsonConfig($serviceId)]];
+
+                case 'save_json':
+                    $json = (string) ($args['json'] ?? '');
+                    json_decode($json);
+                    if (json_last_error() !== JSON_ERROR_NONE) {
+                        throw BridgeError::badRequest('Invalid JSON: ' . json_last_error_msg());
+                    }
+                    $out = $done($mgr->saveJsonConfig($serviceId, $json), 'Config saved.');
+                    $audit('save_json');
+                    return $out;
+
+                case 'reset_json':
+                    $out = $done($mgr->resetJsonConfig($serviceId), 'Config reset.');
+                    $audit('reset_json');
+                    return $out;
+
+                case 'get_logs':
+                    $lines = max(50, min(500, (int) ($args['lines'] ?? 200)));
+                    return ['message' => $def['done'], 'data' => ['logs' => $mgr->getLogs($serviceId, $lines)]];
+
+                case 'change_password':
+                    $password = (string) ($args['password'] ?? '');
+                    if (strlen($password) < 8) {
+                        throw BridgeError::badRequest('Password must be at least 8 characters.');
+                    }
+                    $out = $done($mgr->updateEnvVars($serviceId, ['OPENCLAW_BASIC_AUTH_PASS' => $password]), 'Password changed.');
+                    $mgr->restart($serviceId);
+                    $audit('change_password');
+                    return $out;
+
+                case 'update_gateway_token':
+                    $token = trim((string) ($args['token'] ?? ''));
+                    if ($token === '' && class_exists($definition) && method_exists($definition, 'generateGatewayToken')) {
+                        $token = $definition::generateGatewayToken();
+                    }
+                    if ($token === '') {
+                        throw BridgeError::badRequest('A gateway token is required.');
+                    }
+                    $r = $mgr->updateEnvVars($serviceId, ['OPENCLAW_GATEWAY_TOKEN' => $token]);
+                    if (!is_array($r) || empty($r['success'])) {
+                        throw BridgeError::module(Sanitize::message($r['message'] ?? null));
+                    }
+                    $mgr->restart($serviceId);
+                    $audit('update_gateway_token');
+                    return ['message' => 'Gateway token updated.', 'data' => ['token' => $token]];
+
+                case 'get_ws_token':
+                    $endpoint = (string) ($args['endpoint'] ?? 'stats');
+                    if (!in_array($endpoint, ['stats', 'logs', 'terminal', 'files'], true)) {
+                        throw BridgeError::badRequest('args.endpoint must be stats, logs, terminal or files.');
+                    }
+                    $issuer = '\\OpenClawN8n\\Lib\\WsTokenManager';
+                    if (!class_exists($issuer)) {
+                        throw BridgeError::module('The OpenClaw module library is not available.');
+                    }
+                    $t = $issuer::issue($serviceId, $clientId, (string) ($row['container_name'] ?? ''), $endpoint);
+                    if (!is_array($t) || empty($t['success'])) {
+                        throw BridgeError::module(Sanitize::message($t['message'] ?? null));
+                    }
+                    if ($endpoint === 'terminal' || $endpoint === 'files') {
+                        $audit($endpoint . '_session_start');
+                    }
+                    return ['message' => $def['done'], 'data' => [
+                        'token' => $t['token'] ?? null,
+                        'ttl' => $t['ttl'] ?? null,
+                        'endpoint' => $endpoint,
+                    ]];
+            }
+            throw new BridgeError('not_allowed', 'This action is not available.');
+        }, 'action ' . $fn);
     }
 
     // ---------------------------------------------------------------- hermesagent

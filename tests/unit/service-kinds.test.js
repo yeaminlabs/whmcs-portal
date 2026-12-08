@@ -4,7 +4,7 @@ describe('Service Kinds', () => {
   test('maps known modules to correct kinds', () => {
     expect(kindOf({ module: 'cpanel' })).toBe('hosting');
     expect(kindOf({ module: 'snbd_n8n' })).toBe('n8n');
-    expect(kindOf({ module: 'openclaw_n8n' })).toBe('n8n');
+    expect(kindOf({ module: 'openclaw_n8n' })).toBe('openclaw');
     expect(kindOf({ module: 'puqDockerN8N' })).toBe('n8n');
     expect(kindOf({ module: 'hermesagent' })).toBe('hermes');
     expect(kindOf({ module: 'ArkHostHetznerVPS' })).toBe('vps');

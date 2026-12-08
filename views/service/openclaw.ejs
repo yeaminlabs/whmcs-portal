@@ -1,0 +1,187 @@
+<%- include('../_head') %>
+<%- include('_header') %>
+<%
+const s = service;
+const p = panel;
+const STATES = ['running', 'stopped', 'deploying', 'suspended', 'error', 'unknown'];
+const state = STATES.includes(p.state) ? p.state : 'unknown';
+const res = p.resources || {};
+const confirmText = String(s.domain || s.name || '').trim();
+const hasAction = (fn) => actions.some(a => a.fn === fn);
+%>
+<div class="detail-grid">
+  <div>
+    <section class="panel">
+      <header>
+        <span class="svc-hgroup"><%= t('svcx.n8n.clawTitle') %><span class="svc-state" data-state="<%= state %>"><i aria-hidden="true"></i><%= t('svcx.state.' + state) %></span></span>
+        <% if (p.url && active) { %><a class="btn btn-sm red" href="<%= p.url %>" target="_blank" rel="noopener noreferrer"><%- icon('external') %><%= t('svcx.openInstance') %></a><% } %>
+      </header>
+      <div class="svc-body">
+        <div class="svc-url">
+          <span class="svc-label"><%= t('svcx.n8n.url') %></span>
+          <% if (p.url) { %>
+          <span class="svc-copyable"><a class="mono" href="<%= p.url %>" target="_blank" rel="noopener noreferrer"><%= p.url %></a><button type="button" class="svc-copy" data-copy="<%= p.url %>" aria-label="<%= t('svcx.copyValue', { value: p.url }) %>" hidden><%- icon('copy') %></button></span>
+          <% } else { %><span class="svc-muted"><%= t('svcx.n8n.noUrl') %></span><% } %>
+        </div>
+        <div class="svc-specs">
+          <div><%- icon('cpu') %><span><%= t('svcx.cpu') %></span><b><%= res.cpu != null ? t('svcx.cores', { n: res.cpu }) : '—' %></b></div>
+          <div><%- icon('ram') %><span><%= t('svcx.ram') %></span><b><%= res.ram || '—' %></b></div>
+          <div><%- icon('disk') %><span><%= t('svcx.storage') %></span><b><%= res.disk || '—' %></b></div>
+        </div>
+      </div>
+      <dl class="kv svc-kv-top">
+        <div><dt><%= t('svcx.n8n.version') %></dt><dd><%= p.version || '—' %></dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" id="svc-actions">
+      <header><span><%= t('svcx.controls') %></span><a href="/services/<%= s.id %>" class="svc-head-link"><%- icon('refresh') %><%= t('svcx.refresh') %></a></header>
+      <div class="svc-body">
+        <% const controls = actions.filter(a => /^Client(Start|Stop|Restart|Reinstall)$/.test(a.fn)); %>
+        <% if (controls.length) { %>
+          <%- include('_actions', { list: controls, primary: controls.some(a => /restart/i.test(a.fn)) ? controls.find(a => /restart/i.test(a.fn)).fn : null }) %>
+          <% if (!active) { %><p class="hint"><%= t('svcx.whenActive') %></p><% } %>
+        <% } else { %><p class="svc-muted"><%= t('svcx.noActions') %></p><% } %>
+        <%- include('_result') %>
+      </div>
+    </section>
+
+    <% if (hasAction('get_models') || hasAction('save_api_key') || hasAction('update_model')) { %>
+    <section class="panel">
+      <header><span><%= t('svcx.claw.models') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <p class="hint"><%= t('svcx.claw.modelsHint') %></p>
+        <% if (hasAction('get_models')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewModels') %>" data-args="{}"><input type="hidden" name="fn" value="get_models"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('key') %><span><%= t('svcx.claw.viewModels') %></span></button></form>
+        <% } %>
+        <% if (hasAction('save_api_key')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.saveKey') %>">
+          <input type="hidden" name="fn" value="save_api_key">
+          <label><%= t('svcx.claw.provider') %>
+            <select name="arg_provider" required>
+              <option value="OPENAI_API_KEY">OpenAI</option>
+              <option value="ANTHROPIC_API_KEY">Anthropic (Claude)</option>
+              <option value="GEMINI_API_KEY">Google Gemini</option>
+              <option value="OPENROUTER_API_KEY">OpenRouter</option>
+              <option value="DEEPSEEK_API_KEY">DeepSeek</option>
+              <option value="XAI_API_KEY">xAI (Grok)</option>
+              <option value="GROQ_API_KEY">Groq</option>
+              <option value="MISTRAL_API_KEY">Mistral</option>
+            </select>
+          </label>
+          <label><%= t('svcx.claw.apiKey') %><input type="password" name="arg_apiKey" autocomplete="off" required></label>
+          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.saveKey') %></span></button>
+        </form>
+        <% } %>
+        <% if (hasAction('update_model')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.setModel') %>">
+          <input type="hidden" name="fn" value="update_model">
+          <label><%= t('svcx.claw.model') %><input type="text" name="arg_model" placeholder="anthropic/claude-sonnet-4-5" required></label>
+          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.setModel') %></span></button>
+        </form>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (hasAction('get_env_vars') || hasAction('set_env_var') || hasAction('delete_env_var')) { %>
+    <section class="panel">
+      <header><span><%= t('svcx.claw.envFile') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <p class="hint"><%= t('svcx.claw.envHint') %></p>
+        <% if (hasAction('get_env_vars')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewEnv') %>" data-args="{}"><input type="hidden" name="fn" value="get_env_vars"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('file') %><span><%= t('svcx.claw.viewEnv') %></span></button></form>
+        <% } %>
+        <% if (hasAction('set_env_var')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.saveVar') %>">
+          <input type="hidden" name="fn" value="set_env_var">
+          <label><%= t('svcx.claw.varName') %><input type="text" name="arg_key" pattern="[A-Za-z0-9_]+" required></label>
+          <label><%= t('svcx.claw.varValue') %><input type="text" name="arg_value"></label>
+          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.saveVar') %></span></button>
+        </form>
+        <% } %>
+        <% if (hasAction('delete_env_var')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.deleteVar') %>" data-confirm="1">
+          <input type="hidden" name="fn" value="delete_env_var">
+          <label><%= t('svcx.claw.varName') %><input type="text" name="arg_key" pattern="[A-Za-z0-9_]+" required></label>
+          <button type="submit" class="btn ghost danger"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.deleteVar') %></span></button>
+        </form>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (hasAction('get_json') || hasAction('save_json') || hasAction('reset_json')) { %>
+    <section class="panel">
+      <header><span><%= t('svcx.claw.config') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <p class="hint"><%= t('svcx.claw.configHint') %></p>
+        <% if (hasAction('get_json')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewConfig') %>" data-args="{}"><input type="hidden" name="fn" value="get_json"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('file') %><span><%= t('svcx.claw.viewConfig') %></span></button></form>
+        <% } %>
+        <% if (hasAction('save_json')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.saveConfig') %>" data-confirm="1">
+          <input type="hidden" name="fn" value="save_json">
+          <textarea name="arg_json" rows="6" placeholder="<%= t('svcx.claw.configPlaceholder') %>" required></textarea>
+          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.saveConfig') %></span></button>
+        </form>
+        <% } %>
+        <% if (hasAction('reset_json')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.resetConfig') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}"><input type="hidden" name="fn" value="reset_json"><button type="submit" class="btn ghost danger"<% if (!active) { %> disabled<% } %>><%- icon('refresh') %><span><%= t('svcx.claw.resetConfig') %></span></button></form>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (hasAction('get_logs')) { %>
+    <section class="panel">
+      <header><span><%= t('svcx.claw.logs') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewLogs') %>" data-args="{}"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('file') %><span><%= t('svcx.claw.viewLogs') %></span></button></form>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (hasAction('get_ws_token')) { %>
+    <section class="panel">
+      <header><span><%= t('svcx.claw.terminal') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <p class="hint"><%= t('svcx.claw.terminalHint') %></p>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.terminalToken') %>" data-args="{&quot;endpoint&quot;:&quot;terminal&quot;}"><input type="hidden" name="fn" value="get_ws_token"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('terminal') %><span><%= t('svcx.claw.terminalToken') %></span></button></form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header><span><%= t('svcx.claw.files') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <p class="hint"><%= t('svcx.claw.filesHint') %></p>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.filesToken') %>" data-args="{&quot;endpoint&quot;:&quot;files&quot;}"><input type="hidden" name="fn" value="get_ws_token"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('folder') %><span><%= t('svcx.claw.filesToken') %></span></button></form>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (hasAction('change_password') || hasAction('update_gateway_token')) { %>
+    <section class="panel">
+      <header><span><%= t('svcx.claw.settings') %></span></header>
+      <div class="svc-body svc-n8n-tools">
+        <% if (hasAction('change_password')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.changePassword') %>" data-confirm="1">
+          <input type="hidden" name="fn" value="change_password">
+          <label><%= t('svcx.claw.newPassword') %><input type="password" name="arg_password" minlength="8" required></label>
+          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.changePassword') %></span></button>
+        </form>
+        <% } %>
+        <% if (hasAction('update_gateway_token')) { %>
+        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.regenToken') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}"><input type="hidden" name="fn" value="update_gateway_token"><button type="submit" class="btn ghost danger"<% if (!active) { %> disabled<% } %>><%- icon('key') %><span><%= t('svcx.claw.regenToken') %></span></button></form>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+  </div>
+
+  <div class="detail-side">
+    <%- include('_plan') %>
+  </div>
+</div>
+<%- include('_script') %>
+<%- include('../_foot') %>

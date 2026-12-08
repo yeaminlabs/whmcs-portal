@@ -36,6 +36,20 @@ const ACTIONS = {
     { fn: 'ClientStop', label: 'Stop', confirm: true, danger: false },
     { fn: 'ClientRestart', label: 'Restart', confirm: false, danger: false },
     { fn: 'ClientReinstall', label: 'Reinstall', confirm: true, danger: true },
+    { fn: 'get_models', label: 'Models & providers', confirm: false, danger: false },
+    { fn: 'save_api_key', label: 'Save API key', confirm: false, danger: false },
+    { fn: 'update_model', label: 'Set primary model', confirm: false, danger: false },
+    { fn: 'get_env_vars', label: 'View environment', confirm: false, danger: false },
+    { fn: 'set_env_var', label: 'Save variable', confirm: false, danger: false },
+    { fn: 'delete_env_var', label: 'Delete variable', confirm: true, danger: false },
+    { fn: 'save_user_env_vars', label: 'Save environment', confirm: true, danger: false },
+    { fn: 'get_json', label: 'View config', confirm: false, danger: false },
+    { fn: 'save_json', label: 'Save config', confirm: true, danger: false },
+    { fn: 'reset_json', label: 'Reset config', confirm: true, danger: true },
+    { fn: 'get_logs', label: 'View logs', confirm: false, danger: false },
+    { fn: 'change_password', label: 'Change dashboard password', confirm: true, danger: false },
+    { fn: 'update_gateway_token', label: 'Regenerate gateway token', confirm: true, danger: true },
+    { fn: 'get_ws_token', label: 'Live session token', confirm: false, danger: false },
   ],
   hermesagent: [
     { fn: 'healthcheck', label: 'Health check', confirm: false, danger: false },
@@ -199,6 +213,60 @@ const RESULT_BY_FN = {
   redeploy: 'redeploy', killswitch: 'killswitch', VNC: 'console', noVNC: 'console', resetpassword: 'resetpassword',
 };
 
+const CLAW_MODELS = [
+  { id: 'anthropic/claude-sonnet-4-5', provider: 'Anthropic', label: 'Claude Sonnet 4.5' },
+  { id: 'openai/gpt-4o', provider: 'OpenAI', label: 'GPT-4o' },
+  { id: 'google/gemini-2.5-pro', provider: 'Google', label: 'Gemini 2.5 Pro' },
+  { id: 'openrouter/auto', provider: 'OpenRouter', label: 'OpenRouter Auto' },
+];
+const CLAW_PROVIDERS = [
+  { key: 'OPENAI_API_KEY', label: 'OpenAI (ChatGPT/o-series)', placeholder: 'sk-...' },
+  { key: 'ANTHROPIC_API_KEY', label: 'Anthropic (Claude)', placeholder: 'sk-ant-...' },
+  { key: 'GEMINI_API_KEY', label: 'Google Gemini', placeholder: 'AI...' },
+  { key: 'OPENROUTER_API_KEY', label: 'OpenRouter', placeholder: 'sk-or-...' },
+];
+const CLAW_USER_ENV = {};
+const CLAW_JSON = {};
+const DEFAULT_CLAW_JSON = JSON.stringify({ model: { primary: 'anthropic/claude-sonnet-4-5' } }, null, 2);
+
+const CLAW_RESULTS = {
+  get_models: () => ({ message: 'Models loaded.', data: { models: CLAW_MODELS, providers: CLAW_PROVIDERS } }),
+  save_api_key: (_id, args) => ({ message: 'API key saved.', data: { provider: args.provider } }),
+  update_model: (_id, args) => ({ message: 'Primary model updated.', data: { model: args.model } }),
+  get_env_vars: (id) => ({
+    message: 'Environment loaded.',
+    data: {
+      locked_vars: [{ key: 'OPENCLAW_GATEWAY_TOKEN', value: '••••••••', masked: true }],
+      user_vars: Object.entries(CLAW_USER_ENV[id] || {}).map(([key, value]) => ({ key, value })),
+    },
+  }),
+  set_env_var: (id, args) => {
+    CLAW_USER_ENV[id] = { ...(CLAW_USER_ENV[id] || {}), [args.key]: args.value || '' };
+    return { message: 'Variable saved.', data: { user_vars: Object.entries(CLAW_USER_ENV[id]).map(([key, value]) => ({ key, value })) } };
+  },
+  delete_env_var: (id, args) => {
+    const vars = { ...(CLAW_USER_ENV[id] || {}) };
+    delete vars[args.key];
+    CLAW_USER_ENV[id] = vars;
+    return { message: 'Variable deleted.', data: { user_vars: Object.entries(vars).map(([key, value]) => ({ key, value })) } };
+  },
+  save_user_env_vars: (id, args) => {
+    CLAW_USER_ENV[id] = { ...(args.vars || {}) };
+    return { message: 'Environment saved.', data: { user_vars: Object.entries(CLAW_USER_ENV[id]).map(([key, value]) => ({ key, value })) } };
+  },
+  get_json: (id) => ({ message: 'Config loaded.', data: { json: CLAW_JSON[id] || DEFAULT_CLAW_JSON } }),
+  save_json: (id, args) => { CLAW_JSON[id] = args.json; return { message: 'Config saved.' }; },
+  reset_json: (id) => { CLAW_JSON[id] = DEFAULT_CLAW_JSON; return { message: 'Config reset.', data: { json: DEFAULT_CLAW_JSON } }; },
+  get_logs: () => ({ message: 'Logs loaded.', data: { logs: LOGS } }),
+  update_gateway_token: (_id, args) => ({ message: 'Gateway token updated.', data: { token: args.token || `mock-gw-${crypto.randomBytes(8).toString('hex')}` } }),
+};
+const CLAW_RESULT_BY_FN = {
+  get_models: 'get_models', save_api_key: 'save_api_key', update_model: 'update_model',
+  get_env_vars: 'get_env_vars', set_env_var: 'set_env_var', delete_env_var: 'delete_env_var',
+  save_user_env_vars: 'save_user_env_vars', get_json: 'get_json', save_json: 'save_json',
+  reset_json: 'reset_json', get_logs: 'get_logs', update_gateway_token: 'update_gateway_token',
+};
+
 async function action({ clientId, serviceId, fn, confirm, args = {} }) {
   const row = await ownedRow(clientId, serviceId);
   if (!row) throw bridgeError('not_found', 'Service not found');
@@ -211,13 +279,39 @@ async function action({ clientId, serviceId, fn, confirm, args = {} }) {
   if (fn === 'save_env' && (!args.env || typeof args.env !== 'object' || Array.isArray(args.env))) {
     throw bridgeError('bad_request', 'args.env must be an object');
   }
-  if (fn === 'change_password' && (!args.password || String(args.password).length < 10 || !args.email)) {
+  if (fn === 'change_password' && module === 'snbd_n8n' && (!args.password || String(args.password).length < 10 || !args.email)) {
     throw bridgeError('bad_request', 'A valid owner email and password are required');
   }
-  if (fn === 'get_ws_token' && !['stats', 'logs', 'terminal'].includes(args.endpoint)) {
+  if (fn === 'change_password' && module === 'openclaw_n8n' && (!args.password || String(args.password).length < 8)) {
+    throw bridgeError('bad_request', 'Password must be at least 8 characters.');
+  }
+  if (fn === 'get_ws_token' && module === 'snbd_n8n' && !['stats', 'logs', 'terminal'].includes(args.endpoint)) {
     throw bridgeError('bad_request', 'args.endpoint must be stats, logs or terminal');
   }
-  const out = RESULTS[RESULT_BY_FN[fn]](row.id, args);
+  if (fn === 'get_ws_token' && module === 'openclaw_n8n' && !['stats', 'logs', 'terminal', 'files'].includes(args.endpoint)) {
+    throw bridgeError('bad_request', 'args.endpoint must be stats, logs, terminal or files');
+  }
+  if (fn === 'save_api_key' && (!args.provider || !args.apiKey)) {
+    throw bridgeError('bad_request', 'args.provider and args.apiKey are required.');
+  }
+  if (fn === 'update_model' && !args.model) {
+    throw bridgeError('bad_request', 'args.model is required.');
+  }
+  if (fn === 'set_env_var' && !args.key) {
+    throw bridgeError('bad_request', 'args.key is required.');
+  }
+  if (fn === 'delete_env_var' && !args.key) {
+    throw bridgeError('bad_request', 'args.key is required.');
+  }
+  if (fn === 'save_user_env_vars' && (!args.vars || typeof args.vars !== 'object' || Array.isArray(args.vars))) {
+    throw bridgeError('bad_request', 'args.vars must be an object');
+  }
+  if (fn === 'save_json') {
+    try { JSON.parse(args.json || ''); } catch (e) { throw bridgeError('bad_request', 'Invalid JSON'); }
+  }
+  const out = module === 'openclaw_n8n' && CLAW_RESULT_BY_FN[fn]
+    ? CLAW_RESULTS[CLAW_RESULT_BY_FN[fn]](row.id, args)
+    : RESULTS[RESULT_BY_FN[fn]](row.id, args);
   return { message: out.message, data: out.data || {} };
 }
 

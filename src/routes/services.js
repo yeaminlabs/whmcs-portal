@@ -57,7 +57,14 @@ const httpsUrl = (u) => (typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u) 
 // filters these server-side; this second gate prevents stale/misconfigured
 // module responses from turning into controls that cannot be executed.
 const MODULE_ACTIONS = {
-  openclaw_n8n: new Set(['ClientStart', 'ClientStop', 'ClientRestart', 'ClientReinstall']),
+  // Only controls that the WHMCS openclaw_n8n module runs through the bridge are offered.
+  openclaw_n8n: new Set([
+    'ClientStart', 'ClientStop', 'ClientRestart', 'ClientReinstall',
+    'get_models', 'save_api_key', 'update_model',
+    'get_env_vars', 'set_env_var', 'delete_env_var', 'save_user_env_vars',
+    'get_json', 'save_json', 'reset_json',
+    'get_logs', 'change_password', 'update_gateway_token', 'get_ws_token',
+  ]),
   // Only controls that the WHMCS n8n module executes through the bridge are offered.
   snbd_n8n: new Set([
     'start', 'restart', 'stop', 'get_disk', 'get_env', 'save_env', 'get_ws_token',
@@ -97,6 +104,11 @@ function resultData(data) {
   if (Number.isFinite(Number(d.ttl))) out.ttl = Number(d.ttl);
   if (typeof d.endpoint === 'string') out.endpoint = cleanStr(d.endpoint, 32);
   if (httpsUrl(d.wsUrl)) out.wsUrl = d.wsUrl;
+  if (Array.isArray(d.models)) out.models = d.models.slice(0, 100);
+  if (Array.isArray(d.providers)) out.providers = d.providers.slice(0, 100);
+  if (Array.isArray(d.locked_vars)) out.locked_vars = d.locked_vars.slice(0, 200);
+  if (Array.isArray(d.user_vars)) out.user_vars = d.user_vars.slice(0, 200);
+  if (typeof d.json === 'string') out.json = d.json.slice(0, 100000);
   return out;
 }
 
@@ -105,7 +117,7 @@ async function renderDashboard(req, res, view) {
   const kind = kinds.kindOf(view);
   const service = view.service || {};
   const upgrades = await catalog.siblingsOf(service.pid, res.locals.displayCurrency.code).catch(() => []);
-  const allowed = MODULE_ACTIONS[view.module] || (kind === 'n8n' ? new Set() : null);
+  const allowed = MODULE_ACTIONS[view.module] || (kind === 'n8n' || kind === 'openclaw' ? new Set() : null);
   const actions = (Array.isArray(view.actions) ? view.actions : [])
     .filter((a) => !allowed || allowed.has(String(a.fn)))
     .map((a) => ({
@@ -189,6 +201,10 @@ router.post('/services/:id/action', requireLogin, actionRateLimiter, async (req,
   if (req.body.password || req.body.email) args = { ...args, password: req.body.password, email: req.body.email };
   if (req.body.env) {
     try { args = { ...args, env: JSON.parse(req.body.env) }; } catch (e) { return reply(400, { ok: false, code: 'bad_request', message: t('svcx.err.bad_request') }); }
+  }
+  // Generic scalar passthrough for simple action forms: <input name="arg_provider"> -> args.provider.
+  for (const [key, value] of Object.entries(req.body)) {
+    if (key.startsWith('arg_') && typeof value === 'string') args[key.slice(4)] = cleanStr(value, 20000);
   }
   try {
     const out = await bridge('service.action', { clientId: req.session.clientId, serviceId: id, fn, confirm, args });
