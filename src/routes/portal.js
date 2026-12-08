@@ -568,6 +568,16 @@ router.post('/services/:id/upgrade', async (req, res) => {
 });
 const CANCEL_REASONS = new Set(['too_expensive', 'not_needed', 'switching_provider', 'performance', 'support', 'other']);
 
+// Cancellation lives on its own page, not on the service dashboard, reached only via an explicit link.
+router.get('/services/:id/cancel', async (req, res) => {
+  try {
+    const service = await ownedService(req.session.clientId, cleanInt(req.params.id));
+    if (!service) return notFound(res, '/services');
+    const upgrades = await catalog.siblingsOf(service.pid, res.locals.displayCurrency.code).catch(() => []);
+    res.render('service-cancel', { title: res.locals.t('svc.cancel'), service, upgrades, error: null });
+  } catch (e) { res.render('error', { title: 'Cancel', message: e.message, back: '/services' }); }
+});
+
 router.post('/services/:id/cancel', async (req, res) => {
   const t = res.locals.t;
   try {

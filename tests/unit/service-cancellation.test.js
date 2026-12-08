@@ -7,7 +7,8 @@ jest.mock('../../src/lib/twofactor-store', () => ({}));
 const whmcs = require('../../src/lib/whmcs');
 const { ownedService } = require('../../src/lib/ownership');
 const router = require('../../src/routes/portal');
-const cancel = router.stack.find(layer => layer.route?.path === '/services/:id/cancel').route.stack[0].handle;
+const cancel = router.stack.find(layer => layer.route?.path === '/services/:id/cancel' && layer.route.methods.post).route.stack[0].handle;
+const cancelPage = router.stack.find(layer => layer.route?.path === '/services/:id/cancel' && layer.route.methods.get).route.stack[0].handle;
 const service = { id: 601, name: 'Test service', domain: 'test.example.com', status: 'Active' };
 
 async function submit(body = {}) {
@@ -50,14 +51,35 @@ test.each([{ reasonCategory: '' }, { reasonDetails: 'Too short' }, { confirmName
   expect(whmcs.call).not.toHaveBeenCalled();
 });
 
+test('GET /services/:id/cancel renders the separate cancellation page for an owned service', async () => {
+  const req = { params: { id: '601' }, session: { clientId: 42 } };
+  const res = { locals: { t: k => k, displayCurrency: { code: 'USD' } }, render: jest.fn() };
+  await cancelPage(req, res);
+  expect(ownedService).toHaveBeenCalledWith(42, 601);
+  expect(res.render).toHaveBeenCalledWith('service-cancel', expect.objectContaining({ service }));
+});
+
 test('does not cancel a service the customer does not own', async () => {
   ownedService.mockResolvedValue(null);
   await submit();
   expect(whmcs.call).not.toHaveBeenCalled();
 });
 
-test.each(['service/_plan.ejs', 'service-detail.ejs'])('%s offers only end-of-period cancellation and retains safeguards', async file => {
+test.each(['service/_plan.ejs', 'service-detail.ejs'])('%s keeps cancellation off the service window, linking to the separate cancel page', async file => {
   const html = await ejs.renderFile(path.join(__dirname, '../../views', file), {
+    service, upgrades: [{ pid: 2, name: 'Cheaper plan' }], t: k => k, st: s => s,
+    money: String, price: String, fmtDate: String, billedAs: () => null, icon: () => '',
+    accountCurrency: {}, displayCurrency: {}, ordered: null, error: null,
+  }, { includer: () => ({ template: ' ' }) });
+  expect(html).toContain(`href="/services/${service.id}/cancel"`);
+  expect(html).not.toContain('name="reasonCategory"');
+  expect(html).not.toContain('name="confirmName"');
+  expect(html).not.toContain('svc.cancelIntro');
+  expect(html).not.toMatch(/Immediate|immediateHint|svc\.immediate/);
+});
+
+test('service-cancel.ejs (the separate cancellation page) offers only end-of-period cancellation and retains safeguards', async () => {
+  const html = await ejs.renderFile(path.join(__dirname, '../../views/service-cancel.ejs'), {
     service, upgrades: [{ pid: 2, name: 'Cheaper plan' }], t: k => k, st: s => s,
     money: String, price: String, fmtDate: String, billedAs: () => null, icon: () => '',
     accountCurrency: {}, displayCurrency: {}, ordered: null, error: null,

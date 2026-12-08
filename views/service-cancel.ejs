@@ -1,0 +1,50 @@
+<%- include('_head') %>
+<% const confirmText = String(service.domain || service.name || '').trim(); %>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/services"><%= t('nav.services') %></a><%- icon('chev') %><a href="/services/<%= service.id %>"><%= service.name %></a><%- icon('chev') %><span><%= t('svc.cancel') %></span></nav>
+<div class="pagehead"><div><h1><%= t('svc.cancel') %></h1><p class="sub"><%= service.name %> · <%= service.domain || t('dash.noDomain') %></p></div></div>
+<% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
+
+<div class="detail-grid">
+  <section class="panel cancel-panel">
+    <div class="pad-form cancel-retention">
+      <p><%= t('svc.cancelIntro') %></p>
+      <p class="alert err"><%= t('svc.cancelLoses') %></p>
+      <ul class="cancel-alts">
+        <% if (upgrades && upgrades.length && service.status === 'Active') { %><li><%= t('svc.cancelAltDowngrade') %></li><% } %>
+        <li><%- t('svc.cancelAltSupport', { link: `<a href="/tickets/new">${t('svc.cancelAltSupportLink')}</a>` }) %></li>
+      </ul>
+      <details id="cancelDetails">
+        <summary class="btn ghost danger"><%= t('svc.cancelShow') %></summary>
+        <form method="post" action="/services/<%= service.id %>/cancel" class="pad-form" id="cancelForm">
+          <label><%= t('svc.when') %>
+            <select name="type" id="cancelType"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option></select>
+          </label>
+          <label><%= t('svc.reasonCategory') %>
+            <select name="reasonCategory" required>
+              <option value=""><%= t('svc.reasonPick') %></option>
+              <% ['too_expensive','not_needed','switching_provider','performance','support','other'].forEach(r => { %>
+              <option value="<%= r %>"><%= t('svc.reason.' + r) %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label><%= t('svc.reason') %><textarea name="reasonDetails" rows="3" minlength="20" required></textarea></label>
+          <label><%= t('svc.confirmName', { name: confirmText }) %><input type="text" name="confirmName" id="confirmName" autocomplete="off" required></label>
+          <button type="submit" class="btn ghost danger" id="cancelSubmit" disabled><%= t('svc.cancelCta') %></button>
+        </form>
+      </details>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  var input = document.getElementById('confirmName');
+  var btn = document.getElementById('cancelSubmit');
+  var expected = <%- JSON.stringify(confirmText.toLowerCase()) %>;
+  if (input && btn) {
+    input.addEventListener('input', function () {
+      btn.disabled = input.value.trim().toLowerCase() !== expected;
+    });
+  }
+})();
+</script>
+<%- include('_foot') %>

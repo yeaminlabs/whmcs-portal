@@ -14,48 +14,9 @@
 <% } %>
 
 <% if (['Active', 'Suspended', 'Pending'].includes(service.status)) { %>
-<% const confirmText = String(service.domain || service.name || '').trim(); %>
-<section class="panel cancel-panel">
-  <header><%= t('svc.cancel') %></header>
-  <div class="pad-form cancel-retention">
-    <p><%= t('svc.cancelIntro') %></p>
-    <p class="alert err"><%= t('svc.cancelLoses') %></p>
-    <ul class="cancel-alts">
-      <% if (upgrades && upgrades.length && service.status === 'Active') { %><li><%= t('svc.cancelAltDowngrade') %></li><% } %>
-      <li><%- t('svc.cancelAltSupport', { link: `<a href="/tickets/new">${t('svc.cancelAltSupportLink')}</a>` }) %></li>
-    </ul>
-    <details id="cancelDetails-<%= service.id %>">
-      <summary class="btn ghost danger"><%= t('svc.cancelShow') %></summary>
-      <form method="post" action="/services/<%= service.id %>/cancel" class="pad-form" id="cancelForm-<%= service.id %>">
-        <label><%= t('svc.when') %>
-          <select name="type" class="cancelType" data-for="<%= service.id %>"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option></select>
-        </label>
-        <label><%= t('svc.reasonCategory') %>
-          <select name="reasonCategory" required>
-            <option value=""><%= t('svc.reasonPick') %></option>
-            <% ['too_expensive','not_needed','switching_provider','performance','support','other'].forEach(r => { %>
-            <option value="<%= r %>"><%= t('svc.reason.' + r) %></option>
-            <% }) %>
-          </select>
-        </label>
-        <label><%= t('svc.reason') %><textarea name="reasonDetails" rows="3" minlength="20" required></textarea></label>
-        <label><%= t('svc.confirmName', { name: confirmText }) %><input type="text" name="confirmName" class="confirmName" data-for="<%= service.id %>" autocomplete="off" required></label>
-        <button type="submit" class="btn ghost danger cancelSubmit" data-for="<%= service.id %>" disabled><%= t('svc.cancelCta') %></button>
-      </form>
-    </details>
+<section class="panel cancel-link-panel">
+  <div class="pad-form">
+    <a href="/services/<%= service.id %>/cancel" class="btn ghost danger"><%= t('svc.cancel') %></a>
   </div>
 </section>
-<script>
-(function () {
-  var id = <%- JSON.stringify(String(service.id)) %>;
-  var expected = <%- JSON.stringify(confirmText.toLowerCase()) %>;
-  var input = document.querySelector('.confirmName[data-for="' + id + '"]');
-  var btn = document.querySelector('.cancelSubmit[data-for="' + id + '"]');
-  if (input && btn) {
-    input.addEventListener('input', function () {
-      btn.disabled = input.value.trim().toLowerCase() !== expected;
-    });
-  }
-})();
-</script>
 <% } %>
