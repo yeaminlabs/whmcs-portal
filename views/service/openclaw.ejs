@@ -144,21 +144,42 @@ const hasAction = (fn) => actions.some(a => a.fn === fn);
 
     <% if (hasAction('get_ws_token')) { %>
     <section class="panel">
-      <header><span><%= t('svcx.claw.terminal') %></span></header>
-      <div class="svc-body svc-n8n-tools">
-        <p class="hint"><%= t('svcx.claw.terminalHint') %></p>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.terminalToken') %>" data-args="{&quot;endpoint&quot;:&quot;terminal&quot;}"><input type="hidden" name="fn" value="get_ws_token"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('terminal') %><span><%= t('svcx.claw.terminalToken') %></span></button></form>
+      <header>
+        <span><%= t('svcx.claw.liveStats') %></span>
+        <span id="claw-stats-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.live') %></span>
+      </header>
+      <div class="svc-body">
+        <p class="hint"><%= t('svcx.claw.statsHint') %></p>
+        <div class="svc-specs" id="claw-stats-specs">
+          <div><%- icon('cpu') %><span><%= t('svcx.cpu') %></span><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b></div>
+          <div><%- icon('ram') %><span><%= t('svcx.ram') %></span><b id="claw-stat-ram">—</b></div>
+          <div><%- icon('disk') %><span><%= t('svcx.storage') %></span><b id="claw-stat-disk">—</b></div>
+        </div>
       </div>
     </section>
 
     <section class="panel">
-      <header><span><%= t('svcx.claw.files') %></span></header>
-      <div class="svc-body svc-n8n-tools">
-        <p class="hint"><%= t('svcx.claw.filesHint') %></p>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.filesToken') %>" data-args="{&quot;endpoint&quot;:&quot;files&quot;}"><input type="hidden" name="fn" value="get_ws_token"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('folder') %><span><%= t('svcx.claw.filesToken') %></span></button></form>
+      <header>
+        <span><%= t('svcx.claw.terminal') %></span>
+        <div class="svc-row">
+          <span id="claw-term-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.connected') %></span>
+          <button type="button" class="btn ghost btn-sm" id="claw-term-disconnect" hidden><%= t('svcx.claw.disconnect') %></button>
+          <button type="button" class="btn btn-sm" id="claw-term-connect"<% if (!active) { %> disabled<% } %>><%- icon('terminal') %><span><%= t('svcx.claw.connect') %></span></button>
+        </div>
+      </header>
+      <div class="svc-body" style="padding:0">
+        <p class="hint" style="margin:12px 16px"><%= t('svcx.claw.terminalHint') %> <span id="claw-term-status" class="svc-muted"><%= t('svcx.claw.notConnected') %></span></p>
+        <div id="claw-term-mount" class="svc-terminal"></div>
       </div>
     </section>
     <% } %>
+
+    <script type="application/json" id="claw-live-i18n"><%- JSON.stringify({
+      connecting: t('svcx.claw.connecting'), connected: t('svcx.claw.connected'), notConnected: t('svcx.claw.notConnected'),
+      disconnect: t('svcx.claw.disconnect'), connect: t('svcx.claw.connect'), sessionClosed: t('svcx.claw.sessionClosed'),
+      unavailable: t('svcx.claw.termUnavailable'), error: t('svcx.claw.termError'), offline: t('svcx.claw.offline'),
+    }).replace(/</g, '\\u003c') %></script>
+    <script src="/js/openclaw-live.js" data-service-id="<%= s.id %>" defer></script>
 
     <% if (hasAction('change_password') || hasAction('update_gateway_token')) { %>
     <section class="panel">

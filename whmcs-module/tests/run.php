@@ -22,6 +22,7 @@ ini_set('display_errors', '1');
 
 require __DIR__ . '/../modules/addons/snbd_portal_bridge/lib/autoload.php';
 require __DIR__ . '/fakes.php';
+require __DIR__ . '/fakes-openclaw.php';
 
 const SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 const NOW = 1_800_000_000;
@@ -393,6 +394,28 @@ test('service.view strips secrets from raw.vars at any depth', function () {
     same('running', $panel['state'], 'panel state');
     same('1 GB', $panel['resources']['ram'], 'ram formatted');
     same(['url', 'state', 'version', 'resources', 'database', 'mode', 'workers'], array_keys($panel), 'openclaw shape complete');
+});
+
+test('openclaw get_ws_token requires ws-proxy config, rejects files, returns wsUrl', function () {
+    \OpenClawN8n\Lib\WsTokenManager::$nextResult = ['success' => true, 'token' => 'fake-jwt', 'ttl' => 90];
+    $act = function (array $params, array $args) {
+        $w = new World();
+        $w->addService(['id' => 345, 'servertype' => 'openclaw_n8n'],
+            new FakeHandle('openclaw_n8n', ['handleAjax' => 'unused'], $params));
+        return $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345,
+            'fn' => 'get_ws_token', 'confirm' => false, 'args' => $args])[1];
+    };
+
+    $noUrl = $act([], ['endpoint' => 'terminal']);
+    same('module_error', errorCode($noUrl), 'unconfigured ws-proxy is a module error');
+
+    $filesRejected = $act(['configoption10' => 'wss://ws.example.com/'], ['endpoint' => 'files']);
+    same('bad_request', errorCode($filesRejected), 'files endpoint no longer accepted');
+
+    $ok = $act(['configoption10' => 'wss://ws.example.com/'], ['endpoint' => 'terminal']);
+    same(true, $ok['ok'], 'terminal token issued');
+    same('wss://ws.example.com', $ok['data']['data']['wsUrl'], 'wsUrl trimmed of trailing slash');
+    same('fake-jwt', $ok['data']['data']['token'], 'token passed through');
 });
 
 test('service.view hosting panel, sso list and service fields', function () {

@@ -491,6 +491,10 @@ body.lang-bn h1,body.lang-bn h2{letter-spacing:0}
 .svc-state[data-state="running"] i{background:#17b26a;box-shadow:0 0 0 3px #dcfae6;animation:svc-pulse 2s ease-in-out infinite}
 .svc-state[data-state="starting"],.svc-state[data-state="stopping"],.svc-state[data-state="deploying"]{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg)}
 .svc-state[data-state="suspended"],.svc-state[data-state="error"]{color:var(--bad);border-color:var(--bad-line);background:var(--bad-bg)}
+.svc-live-badge{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:3px 10px 3px 8px;border-radius:99px;border:1px solid var(--ok-line);background:var(--ok-bg);color:var(--ok)}
+.svc-live-badge i{width:8px;height:8px;border-radius:50%;background:#17b26a;box-shadow:0 0 0 3px #dcfae6;animation:svc-pulse 2s ease-in-out infinite}
+.svc-terminal{height:380px;background:#0d0f13;padding:10px}
+.svc-terminal .xterm{height:100%}
 @keyframes svc-pulse{50%{box-shadow:0 0 0 5px rgba(23,178,106,.12)}}
 .svc-copyable{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;max-width:100%}
 .svc-copyable > .mono,.svc-copyable > a{overflow-wrap:anywhere;min-width:0}

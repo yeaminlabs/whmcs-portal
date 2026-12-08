@@ -52,6 +52,7 @@ const serviceId = (req) => (/^\d{1,10}$/.test(req.params.id) ? Number(req.params
 const wantsJson = (req) => String(req.get('accept') || '').includes('application/json');
 const httpUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) ? u : null);
 const httpsUrl = (u) => (typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u) ? u : null);
+const wsUrl = (u) => (typeof u === 'string' && /^wss?:\/\/[^\s]+$/i.test(u) ? u : null);
 
 // Keep the portal aligned with the WHMCS bridge contract. The bridge already
 // filters these server-side; this second gate prevents stale/misconfigured
@@ -103,7 +104,7 @@ function resultData(data) {
   if (typeof d.token === 'string' && d.token) out.token = d.token.slice(0, 4096);
   if (Number.isFinite(Number(d.ttl))) out.ttl = Number(d.ttl);
   if (typeof d.endpoint === 'string') out.endpoint = cleanStr(d.endpoint, 32);
-  if (httpsUrl(d.wsUrl)) out.wsUrl = d.wsUrl;
+  if (wsUrl(d.wsUrl)) out.wsUrl = d.wsUrl;
   if (Array.isArray(d.models)) out.models = d.models.slice(0, 100);
   if (Array.isArray(d.providers)) out.providers = d.providers.slice(0, 100);
   if (Array.isArray(d.locked_vars)) out.locked_vars = d.locked_vars.slice(0, 200);

@@ -481,9 +481,13 @@ final class Actions
                     return ['message' => 'Gateway token updated.', 'data' => ['token' => $token]];
 
                 case 'get_ws_token':
+                    $wsUrl = rtrim((string) ($params['configoption10'] ?? ''), '/');
+                    if ($wsUrl === '') {
+                        throw BridgeError::module('Live sessions are not configured for this product.');
+                    }
                     $endpoint = (string) ($args['endpoint'] ?? 'stats');
-                    if (!in_array($endpoint, ['stats', 'logs', 'terminal', 'files'], true)) {
-                        throw BridgeError::badRequest('args.endpoint must be stats, logs, terminal or files.');
+                    if (!in_array($endpoint, ['stats', 'logs', 'terminal'], true)) {
+                        throw BridgeError::badRequest('args.endpoint must be stats, logs or terminal.');
                     }
                     $issuer = '\\OpenClawN8n\\Lib\\WsTokenManager';
                     if (!class_exists($issuer)) {
@@ -493,13 +497,14 @@ final class Actions
                     if (!is_array($t) || empty($t['success'])) {
                         throw BridgeError::module(Sanitize::message($t['message'] ?? null));
                     }
-                    if ($endpoint === 'terminal' || $endpoint === 'files') {
-                        $audit($endpoint . '_session_start');
+                    if ($endpoint === 'terminal') {
+                        $audit('terminal_session_start');
                     }
                     return ['message' => $def['done'], 'data' => [
                         'token' => $t['token'] ?? null,
                         'ttl' => $t['ttl'] ?? null,
                         'endpoint' => $endpoint,
+                        'wsUrl' => $wsUrl,
                     ]];
             }
             throw new BridgeError('not_allowed', 'This action is not available.');

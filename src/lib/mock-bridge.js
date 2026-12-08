@@ -190,7 +190,7 @@ const RESULTS = {
   get_env: () => ({ message: 'Environment loaded.', data: { env: { N8N_LOG_LEVEL: 'info' } } }),
   save_env: (_id, args) => ({ message: 'Environment saved.', data: { env: args.env } }),
   change_password: () => ({ message: 'Password changed.' }),
-  get_ws_token: (_id, args) => ({ message: 'Token issued.', data: { token: `mock-${crypto.randomBytes(12).toString('hex')}`, ttl: 300, endpoint: args.endpoint, wsUrl: 'https://n8n-ws.snbdhost.com' } }),
+  get_ws_token: (_id, args) => ({ message: 'Token issued.', data: { token: `mock-${crypto.randomBytes(12).toString('hex')}`, ttl: 300, endpoint: args.endpoint, wsUrl: 'wss://ws.n8nbysnbd.top' } }),
   reset_users: () => ({ message: 'User accounts were reset. Open n8n to create a new owner account.' }),
   reset_data: () => ({ message: 'All workflows and data were deleted.' }),
   reinstall: (id) => { state[id] = 'deploying'; return { message: 'Reinstall started. This takes about 2 minutes.' }; },
@@ -288,8 +288,8 @@ async function action({ clientId, serviceId, fn, confirm, args = {} }) {
   if (fn === 'get_ws_token' && module === 'snbd_n8n' && !['stats', 'logs', 'terminal'].includes(args.endpoint)) {
     throw bridgeError('bad_request', 'args.endpoint must be stats, logs or terminal');
   }
-  if (fn === 'get_ws_token' && module === 'openclaw_n8n' && !['stats', 'logs', 'terminal', 'files'].includes(args.endpoint)) {
-    throw bridgeError('bad_request', 'args.endpoint must be stats, logs, terminal or files');
+  if (fn === 'get_ws_token' && module === 'openclaw_n8n' && !['stats', 'logs', 'terminal'].includes(args.endpoint)) {
+    throw bridgeError('bad_request', 'args.endpoint must be stats, logs or terminal');
   }
   if (fn === 'save_api_key' && (!args.provider || !args.apiKey)) {
     throw bridgeError('bad_request', 'args.provider and args.apiKey are required.');

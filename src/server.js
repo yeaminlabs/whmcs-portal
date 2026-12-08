@@ -77,6 +77,10 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 // anime.js (auth page motion) is served from the installed npm package, so the
 // browser build always matches the version pinned in package.json.
 app.use('/vendor/animejs', express.static(path.join(__dirname, '..', 'node_modules', 'animejs', 'dist', 'bundles'), { maxAge: '7d' }));
+// xterm.js (OpenClaw live terminal) served from the installed npm package for the same reason.
+app.use('/vendor/xterm', express.static(path.join(__dirname, '..', 'node_modules', '@xterm', 'xterm', 'css'), { maxAge: '7d' }));
+app.use('/vendor/xterm', express.static(path.join(__dirname, '..', 'node_modules', '@xterm', 'xterm', 'lib'), { maxAge: '7d' }));
+app.use('/vendor/xterm', express.static(path.join(__dirname, '..', 'node_modules', '@xterm', 'addon-fit', 'lib'), { maxAge: '7d' }));
 
 // The legacy EJS portal is the canonical client area. Keep the separately built
 // Astryx client available for development, but send its public shell back to
