@@ -93,10 +93,18 @@ final class Panels
         if (($service['status'] ?? '') === 'Suspended') {
             $state = 'suspended';
         }
+        // OpenClaw module may return 'domain' instead of 'dashboard_url'/'service_domain'
+        // and 'version' instead of 'installed_version'. Check multiple keys.
+        $url = self::str($vars['dashboard_url'] ?? null)
+            ?? self::httpsUrl(self::str($vars['service_domain'] ?? null))
+            ?? self::httpsUrl(self::str($vars['domain'] ?? null))
+            ?? self::httpsUrl(self::str($service['domain'] ?? null));
+        $version = self::str($vars['installed_version'] ?? null)
+            ?? self::str($vars['version'] ?? null);
         return [
-            'url' => self::str($vars['dashboard_url'] ?? null) ?? self::httpsUrl(self::str($vars['service_domain'] ?? null)),
+            'url' => $url,
             'state' => $state,
-            'version' => self::str($vars['installed_version'] ?? null),
+            'version' => $version,
             'resources' => [
                 'cpu' => self::str($vars['resource_cpu'] ?? null),
                 'ram' => self::mb($vars['resource_ram'] ?? null),
