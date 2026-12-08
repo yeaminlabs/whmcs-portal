@@ -573,7 +573,11 @@ router.post('/services/:id/cancel', async (req, res) => {
   try {
     const service = await ownedService(req.session.clientId, cleanInt(req.params.id));
     if (!service) return notFound(res, '/services');
-    const type = req.body.type === 'Immediate' ? 'Immediate' : 'End of Billing Period';
+    // Only end-of-period cancellation is available through this self-service form.
+    if (req.body.type !== undefined && req.body.type !== 'End of Billing Period') {
+      return res.status(422).render('error', { title: 'Cancel failed', message: t('svc.cancelFail'), back: '/services' });
+    }
+    const type = 'End of Billing Period';
 
     const reasonCategory = CANCEL_REASONS.has(req.body.reasonCategory) ? req.body.reasonCategory : null;
     const reasonDetails = cleanStr(req.body.reasonDetails || '', 500).trim();
@@ -585,24 +589,6 @@ router.post('/services/:id/cancel', async (req, res) => {
     if (!expected || confirmName !== expected) throw new Error(t('svc.cancelConfirmMismatch'));
 
     const reason = `[${reasonCategory}] ${reasonDetails}`;
-
-    if (type === 'Immediate') {
-      // Immediate/early termination is staff-assisted (a support ticket), not one-click self-service.
-      // Self-service cancellation (end of billing period) remains fully available below.
-      const depts = listOf(await globalData('GetSupportDepartments', 60 * MIN), 'departments');
-      const deptid = (depts.find((d) => /billing/i.test(d.name)) || depts[0] || {}).id;
-      if (!deptid) throw new Error(t('svc.cancelFail'));
-      const data = await whmcs.call('OpenTicket', {
-        clientid: req.session.clientId,
-        deptid,
-        subject: t('svc.cancelTicketSubject', { name: service.name || service.id }),
-        message: `${t('svc.cancelTicketBody', { name: service.name || service.id, id: service.id })}\n\n${reason}`,
-        priority: 'High',
-      });
-      if (data.result !== 'success') throw new Error(data.message || t('svc.cancelFail'));
-      req.session.flash = { type: 'ok', text: t('svc.cancelTicketSent') };
-      return res.redirect('/services');
-    }
 
     const data = await whmcs.call('AddCancelRequest', { serviceid: service.id, type, reason });
     if (data.result !== 'success') throw new Error(data.message || t('svc.cancelFail'));

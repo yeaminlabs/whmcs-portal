@@ -28,9 +28,8 @@
       <summary class="btn ghost danger"><%= t('svc.cancelShow') %></summary>
       <form method="post" action="/services/<%= service.id %>/cancel" class="pad-form" id="cancelForm-<%= service.id %>">
         <label><%= t('svc.when') %>
-          <select name="type" class="cancelType" data-for="<%= service.id %>"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option><option value="Immediate"><%= t('svc.immediate') %></option></select>
+          <select name="type" class="cancelType" data-for="<%= service.id %>"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option></select>
         </label>
-        <p class="hint immediateHint" data-for="<%= service.id %>" hidden><%= t('svc.immediateHint') %></p>
         <label><%= t('svc.reasonCategory') %>
           <select name="reasonCategory" required>
             <option value=""><%= t('svc.reasonPick') %></option>
@@ -52,17 +51,10 @@
   var expected = <%- JSON.stringify(confirmText.toLowerCase()) %>;
   var input = document.querySelector('.confirmName[data-for="' + id + '"]');
   var btn = document.querySelector('.cancelSubmit[data-for="' + id + '"]');
-  var typeSel = document.querySelector('.cancelType[data-for="' + id + '"]');
-  var hint = document.querySelector('.immediateHint[data-for="' + id + '"]');
   if (input && btn) {
     input.addEventListener('input', function () {
       btn.disabled = input.value.trim().toLowerCase() !== expected;
     });
-  }
-  if (typeSel && hint) {
-    var sync = function () { hint.hidden = typeSel.value !== 'Immediate'; };
-    typeSel.addEventListener('change', sync);
-    sync();
   }
 })();
 </script>
