@@ -7,16 +7,17 @@ const canDowngrade = upgrades && upgrades.length && service.status === 'Active';
 <div class="xc">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/services"><%= t('nav.services') %></a><%- icon('chev') %><a href="/services/<%= service.id %>"><%= service.name %></a><%- icon('chev') %><span><%= t('svc.cancel') %></span></nav>
 
-  <header class="xc-head" data-xc-in>
-    <h1><%= t('svc.cancel') %></h1>
-    <p class="xc-svc"><b><%= service.name %></b><span><%= service.domain || t('dash.noDomain') %></span></p>
-  </header>
+  <% if (error) { %><p class="alert err" role="alert" data-xc-in><%= error %></p><% } %>
 
-  <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
+  <div class="xc-hero" data-xc-hero>
+    <p class="xc-hero-eyebrow"><%- icon('alert') %><span><%= t('svc.cancel') %></span></p>
+    <h1 class="xc-hero-name"><%= service.name %></h1>
+    <% if (service.domain) { %><p class="xc-hero-domain"><%= service.domain %></p><% } %>
+    <div class="xc-hero-warn"><%- icon('alert') %><span><%= t('svc.cancelLoses') %></span></div>
+  </div>
 
   <section class="xc-card xc-before" aria-labelledby="xc-before-title" data-xc-in>
     <h2 id="xc-before-title"><%= t('svc.cancelIntro') %></h2>
-    <p class="xc-loss"><%- icon('alert') %><span><%= t('svc.cancelLoses') %></span></p>
     <ul class="xc-alts cancel-alts">
       <% if (canDowngrade) { %>
       <li><a class="xc-alt" href="/services/<%= service.id %>"><%- icon('refresh') %><span><%= t('svc.cancelAltDowngrade') %></span></a></li>
@@ -118,7 +119,19 @@ const canDowngrade = upgrades && upgrades.length && service.status === 'Active';
   update();
 
   if (still) return;
-  anime.animate('[data-xc-in]', { opacity: [0, 1], translateY: [12, 0], duration: 560, ease: 'outQuart', delay: anime.stagger(80) });
+
+  // Hero slides down from above, then cards stagger up from below
+  var hero = document.querySelector('[data-xc-hero]');
+  if (hero) {
+    anime.set(hero, { opacity: 0, translateY: -22 });
+    anime.animate(hero, { opacity: [0, 1], translateY: [-22, 0], duration: 760, ease: 'outExpo' });
+    // inner warn box drifts in slightly later
+    anime.set(hero.querySelector('.xc-hero-warn'), { opacity: 0, translateX: -14 });
+    anime.animate(hero.querySelector('.xc-hero-warn'), { opacity: [0, 1], translateX: [-14, 0], duration: 540, ease: 'outQuart', delay: 420 });
+  }
+  anime.set('[data-xc-in]', { opacity: 0, translateY: 16 });
+  anime.animate('[data-xc-in]', { opacity: [0, 1], translateY: [16, 0], duration: 560, ease: 'outQuart', delay: anime.stagger(90, { start: hero ? 300 : 0 }) });
+
   if (details) details.addEventListener('toggle', function () {
     if (!details.open) return;
     anime.animate(form.querySelectorAll('[data-step], .xc-submit'), { opacity: [0, 1], translateY: [10, 0], duration: 460, ease: 'outQuart', delay: anime.stagger(70) });

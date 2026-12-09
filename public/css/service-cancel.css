@@ -1,4 +1,4 @@
-/* Hallmark · shape: app screen · genre: modern-minimal (inferred) · theme: brand · redesign: full
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
  * paper: #ffffff on #f5f6f8 · accent: #d0021b (SNBD red, kept) · display: Inter · body: Inter
  * nav: kept (portal shell) · signature: the four-step cancel form whose steps tick as they are met · states: idle, partial, ready, error
  * axes: light/sans/red · posture: settled · contrast: pass · scope: app · v2.0.0 */
@@ -84,7 +84,68 @@ a.xc-alt:focus-visible,.xc-alt a:focus-visible{outline:2px solid var(--xc-accent
 .xc-submit .btn:focus-visible{outline:2px solid var(--xc-accent);outline-offset:2px}
 .xc-submit .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
 
+/* hero — hallmark dark field with SNBD red glow */
+.xc-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  color: #fff;
+  padding: 32px 32px 28px;
+  margin-bottom: 20px;
+  background:
+    radial-gradient(640px 320px at 50% -60px, rgba(208,2,27,.56), transparent 68%),
+    linear-gradient(rgba(255,255,255,.026) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255,255,255,.026) 1px, transparent 1px) 0 0 / 44px 44px,
+    var(--night, #0a0a0a);
+  box-shadow: 0 20px 56px -16px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.055);
+}
+.xc-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.4);
+  margin: 0 0 14px;
+}
+.xc-hero-eyebrow .ico { width: 13px; height: 13px; color: rgba(255,80,80,.65); }
+.xc-hero-name {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  margin: 0 0 4px;
+  line-height: 1.2;
+}
+.xc-hero-domain {
+  font-size: 14px;
+  color: rgba(255,255,255,.42);
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.xc-hero-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 13px 16px;
+  background: rgba(208,2,27,.18);
+  border: 1px solid rgba(220,38,38,.38);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255,255,255,.78);
+}
+.xc-hero-warn .ico { flex: none; width: 16px; height: 16px; color: #ff7070; margin-top: 2px; }
+
+/* static alt item (non-link) */
+.xc-alt-static { cursor: default; }
+.xc-alt-static:hover { background: transparent; border-color: var(--xc-line); }
+
 @media (max-width:560px){
+  .xc-hero { padding: 24px 20px 20px; }
+  .xc-hero-name { font-size: 21px; }
   .xc-before,.xc-form{padding-left:16px;padding-right:16px}
   .xc-open{padding:16px}
   .xc-step{grid-template-columns:24px minmax(0,1fr);gap:12px}
