@@ -17,6 +17,7 @@
   opening: t('svcx.opening'), download: t('svcx.download'), refresh: t('svcx.refresh'),
   loading: t('svcx.claw.loading'), empty: t('svcx.claw.emptyLogs'), noVars: t('svcx.claw.noVars'),
   managed: t('svcx.claw.managed'), remove: t('svcx.claw.remove'), removeVar: t('svcx.claw.removeVar'),
+  show: t('svcx.show'), hide: t('svcx.hide'),
 }).replace(/</g, '\\u003c') %></script>
 <template id="svc-ico-copy"><%- icon('copy') %></template>
 <template id="svc-ico-external"><%- icon('external') %></template>
@@ -53,6 +54,17 @@
     });
   }
   document.querySelectorAll('[data-copy]').forEach(bindCopy);
+
+  document.querySelectorAll('[data-reveal]').forEach((b) => {
+    const input = document.getElementById(b.dataset.reveal);
+    if (!input) return;
+    b.addEventListener('click', () => {
+      const shown = input.type === 'text';
+      input.type = shown ? 'password' : 'text';
+      b.setAttribute('aria-pressed', String(!shown));
+      b.setAttribute('aria-label', shown ? L.show : L.hide);
+    });
+  });
 
   function ask(form) {
     const label = form.dataset.label;

@@ -193,6 +193,17 @@ const act = `/services/${s.id}/action`;
     <details class="panel claw-section">
       <summary><span><%= t('svcx.claw.settings') %></span><%- icon('chev') %></summary>
       <div class="svc-body">
+        <% if (p.gatewayToken) { %>
+        <div class="claw-secret">
+          <label for="claw-gateway-token"><%= t('svcx.claw.gatewayToken') %></label>
+          <div class="claw-secret-row">
+            <input type="password" class="mono" id="claw-gateway-token" readonly value="<%= p.gatewayToken %>">
+            <button type="button" class="svc-copy svc-reveal" data-reveal="claw-gateway-token" aria-label="<%= t('svcx.show') %>" aria-pressed="false"><%- icon('eye') %></button>
+            <button type="button" class="svc-copy" data-copy="<%= p.gatewayToken %>" aria-label="<%= t('svcx.copyValue', { value: t('svcx.claw.gatewayToken') }) %>" hidden><%- icon('copy') %></button>
+          </div>
+          <p class="hint"><%= t('svcx.claw.gatewayTokenHint') %></p>
+        </div>
+        <% } %>
         <% if (hasAction('change_password')) { %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.changePassword') %>" data-confirm="1" data-out="claw-settings-out">
           <input type="hidden" name="fn" value="change_password">

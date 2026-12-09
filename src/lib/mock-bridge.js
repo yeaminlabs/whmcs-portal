@@ -97,7 +97,7 @@ function panelFor(id, s) {
     case 601:
       return { url: 'https://flows-demo.n8n.snbdhost.com', state: state[601], version: '1.91.2', targetVersion: '2.31.6', cooldown: 0, resources: { cpu: '1', ram: '1 GB', disk: '10 GB' }, database: 'SQLite', mode: 'Standard', workers: null };
     case 602:
-      return { url: 'https://claw-demo.openclaw.snbdhost.com', state: state[602], version: '1.88.0', resources: { cpu: '2', ram: '2 GB', disk: '20 GB' }, database: 'PostgreSQL', mode: 'Queue', workers: 2 };
+      return { url: 'https://claw-demo.openclaw.snbdhost.com', state: state[602], version: '1.88.0', gatewayToken: 'mock-gw-demo-token-0001', resources: { cpu: '2', ram: '2 GB', disk: '20 GB' }, database: 'PostgreSQL', mode: 'Queue', workers: 2 };
     case 603:
       return { state: state[603], endpoint: 'https://agent-demo.hermes.snbdhost.com/v1', dashboardUrl: 'https://agent-demo.hermes.snbdhost.com', llm: { used: 3452180, limit: 10000000, unit: 'tokens' }, brain: 'GPT-4o mini' };
     case 604:

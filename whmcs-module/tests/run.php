@@ -385,7 +385,9 @@ test('service.view strips secrets from raw.vars at any depth', function () {
     same(['domain', 'status', 'nested', 'resource_cpu', 'resource_ram', 'resource_storage'], array_keys($raw['vars']), 'kept keys');
     same(['ok' => 1, 'db' => ['host' => 'db1']], $raw['vars']['nested'], 'nested scrub');
     $json = json_encode($p);
-    foreach (['p1', 't1', 'k1', 'p2', 'p3', 'rootpw', '"sp"'] as $secret) {
+    // 't1' (gateway_token) is deliberately surfaced via panel.gatewayToken below - the
+    // module itself decrypts and shows it in the legacy client area, unlike the other secrets.
+    foreach (['p1', 'k1', 'p2', 'p3', 'rootpw', '"sp"'] as $secret) {
         check(!str_contains($json, $secret), "secret $secret absent");
     }
     same('openclaw', $p['data']['kind'], 'kind');
@@ -393,7 +395,8 @@ test('service.view strips secrets from raw.vars at any depth', function () {
     $panel = $p['data']['panel'];
     same('running', $panel['state'], 'panel state');
     same('1 GB', $panel['resources']['ram'], 'ram formatted');
-    same(['url', 'state', 'version', 'resources', 'database', 'mode', 'workers'], array_keys($panel), 'openclaw shape complete');
+    same('t1', $panel['gatewayToken'], 'gateway token deliberately exposed on the panel');
+    same(['url', 'state', 'version', 'gatewayToken', 'resources', 'database', 'mode', 'workers'], array_keys($panel), 'openclaw shape complete');
 });
 
 test('openclaw get_ws_token requires ws-proxy config, rejects files, returns wsUrl', function () {

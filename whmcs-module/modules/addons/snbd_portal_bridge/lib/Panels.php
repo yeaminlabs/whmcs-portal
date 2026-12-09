@@ -104,6 +104,10 @@ final class Panels
             'url' => $url,
             'state' => $state,
             'version' => $version,
+            // The gateway token OpenClaw itself requires (passed to its own API/dashboard);
+            // the WHMCS module already decrypts it for ClientArea, so expose it deliberately
+            // here rather than via the generic raw.vars passthrough, which redacts it.
+            'gatewayToken' => self::str($vars['gateway_token'] ?? null),
             'resources' => [
                 'cpu' => self::str($vars['resource_cpu'] ?? null),
                 'ram' => self::mb($vars['resource_ram'] ?? null),
