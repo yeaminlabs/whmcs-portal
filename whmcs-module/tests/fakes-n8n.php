@@ -10,19 +10,18 @@ namespace SnbdN8n\Lib;
 
 final class ContainerManager
 {
-    public static array $nextLogs = ['success' => true, 'logs' => "[INFO] n8n started\n[INFO] worker ready"];
+    public static array $nextLogs = ['success' => true, 'data' => ['logs' => "[INFO] n8n started\n[INFO] worker ready"]];
+    public static int $requestedLines = 0;
     public static array $nextPassword = ['success' => true, 'message' => 'Password changed.'];
 
     public function __construct(array $params)
     {
     }
 
-    public function getLogs(int $hostingId, int $lines = 200): string
+    public function logs(int $lines = 200, ?string $containerName = null): array
     {
-        if (empty(self::$nextLogs['success'])) {
-            throw new \RuntimeException(self::$nextLogs['message'] ?? 'Failed');
-        }
-        return (string) (self::$nextLogs['logs'] ?? '');
+        self::$requestedLines = $lines;
+        return self::$nextLogs;
     }
 
     public function changePassword(string $email, string $password, string $actor, int $actorId): array

@@ -707,7 +707,7 @@ test('n8n get_ws_token requires ws-proxy config and returns wsUrl', function () 
 });
 
 test('n8n get_logs returns log text', function () {
-    \SnbdN8n\Lib\ContainerManager::$nextLogs = ['success' => true, 'logs' => "[INFO] n8n started\n[INFO] worker ready"];
+    \SnbdN8n\Lib\ContainerManager::$nextLogs = ['success' => true, 'data' => ['logs' => "[INFO] n8n started\n[INFO] worker ready"]];
     $w = new World();
     $w->store->moduleRows['mod_snbd_n8n_services|hosting_id|345'] = ['hosting_id' => 345, 'container_name' => 'n8n_345'];
     $w->addService(['id' => 345, 'servertype' => 'snbd_n8n'], new FakeHandle('snbd_n8n', ['handleClientAjax' => null]));
@@ -715,6 +715,16 @@ test('n8n get_logs returns log text', function () {
         'fn' => 'get_logs', 'confirm' => false, 'args' => []]);
     same(true, $p['ok'], 'get_logs ok');
     check(str_contains($p['data']['data']['logs'], '[INFO] n8n started'), 'logs text returned');
+    same(200, \SnbdN8n\Lib\ContainerManager::$requestedLines, 'default lines passed to module');
+    \SnbdN8n\Lib\ContainerManager::$nextLogs = ['success' => false, 'message' => 'Logs unavailable'];
+    [, $failed] = $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345,
+        'fn' => 'get_logs', 'confirm' => false, 'args' => ['lines' => 9999]]);
+    same('module_error', errorCode($failed), 'module failure returned');
+    same(500, \SnbdN8n\Lib\ContainerManager::$requestedLines, 'line count capped');
+    \SnbdN8n\Lib\ContainerManager::$nextLogs = ['success' => true, 'data' => []];
+    [, $invalid] = $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345,
+        'fn' => 'get_logs', 'confirm' => false, 'args' => []]);
+    same('module_error', errorCode($invalid), 'malformed response rejected');
 });
 
 // ---------------------------------------------------------------- run

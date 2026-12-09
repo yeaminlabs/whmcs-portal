@@ -286,10 +286,15 @@ final class Actions
 
                 case 'get_logs':
                     $lines = max(50, min(500, (int) ($args['lines'] ?? 200)));
-                    $logs = $mgr->getLogs($serviceId, $lines);
-                    return ['message' => $def['done'], 'data' => [
-                        'logs' => is_string($logs) ? $logs : '',
-                    ]];
+                    $result = $mgr->logs($lines);
+                    if (!is_array($result) || empty($result['success'])) {
+                        throw BridgeError::module(Sanitize::message(is_array($result) ? ($result['message'] ?? null) : null));
+                    }
+                    $logs = $result['data']['logs'] ?? null;
+                    if (!is_string($logs)) {
+                        throw BridgeError::module('The n8n module returned an invalid logs response.');
+                    }
+                    return ['message' => $def['done'], 'data' => ['logs' => $logs]];
 
                 case 'get_ws_token':
                     $wsUrl = rtrim((string) ($params['configoption11'] ?? ''), '/');
