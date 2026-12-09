@@ -1,50 +1,128 @@
 <%- include('_head') %>
-<% const confirmText = String(service.domain || service.name || '').trim(); %>
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/services"><%= t('nav.services') %></a><%- icon('chev') %><a href="/services/<%= service.id %>"><%= service.name %></a><%- icon('chev') %><span><%= t('svc.cancel') %></span></nav>
-<div class="pagehead"><div><h1><%= t('svc.cancel') %></h1><p class="sub"><%= service.name %> · <%= service.domain || t('dash.noDomain') %></p></div></div>
-<% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
+<%
+const confirmText = String(service.domain || service.name || '').trim();
+const reasons = ['too_expensive', 'not_needed', 'switching_provider', 'performance', 'support', 'other'];
+const canDowngrade = upgrades && upgrades.length && service.status === 'Active';
+%>
+<div class="xc">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/services"><%= t('nav.services') %></a><%- icon('chev') %><a href="/services/<%= service.id %>"><%= service.name %></a><%- icon('chev') %><span><%= t('svc.cancel') %></span></nav>
 
-<div class="detail-grid">
-  <section class="panel cancel-panel">
-    <div class="pad-form cancel-retention">
-      <p><%= t('svc.cancelIntro') %></p>
-      <p class="alert err"><%= t('svc.cancelLoses') %></p>
-      <ul class="cancel-alts">
-        <% if (upgrades && upgrades.length && service.status === 'Active') { %><li><%= t('svc.cancelAltDowngrade') %></li><% } %>
-        <li><%- t('svc.cancelAltSupport', { link: `<a href="/tickets/new">${t('svc.cancelAltSupportLink')}</a>` }) %></li>
-      </ul>
-      <details id="cancelDetails">
-        <summary class="btn ghost danger"><%= t('svc.cancelShow') %></summary>
-        <form method="post" action="/services/<%= service.id %>/cancel" class="pad-form" id="cancelForm">
-          <label><%= t('svc.when') %>
-            <select name="type" id="cancelType"><option value="End of Billing Period"><%= t('svc.endOfPeriod') %></option></select>
-          </label>
-          <label><%= t('svc.reasonCategory') %>
-            <select name="reasonCategory" required>
-              <option value=""><%= t('svc.reasonPick') %></option>
-              <% ['too_expensive','not_needed','switching_provider','performance','support','other'].forEach(r => { %>
-              <option value="<%= r %>"><%= t('svc.reason.' + r) %></option>
-              <% }) %>
-            </select>
-          </label>
-          <label><%= t('svc.reason') %><textarea name="reasonDetails" rows="3" minlength="20" required></textarea></label>
-          <label><%= t('svc.confirmName', { name: confirmText }) %><input type="text" name="confirmName" id="confirmName" autocomplete="off" required></label>
-          <button type="submit" class="btn ghost danger" id="cancelSubmit" disabled><%= t('svc.cancelCta') %></button>
-        </form>
-      </details>
-    </div>
+  <header class="xc-head" data-xc-in>
+    <h1><%= t('svc.cancel') %></h1>
+    <p class="xc-svc"><b><%= service.name %></b><span><%= service.domain || t('dash.noDomain') %></span></p>
+  </header>
+
+  <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
+
+  <section class="xc-card xc-before" aria-labelledby="xc-before-title" data-xc-in>
+    <h2 id="xc-before-title"><%= t('svc.cancelIntro') %></h2>
+    <p class="xc-loss"><%- icon('alert') %><span><%= t('svc.cancelLoses') %></span></p>
+    <ul class="xc-alts cancel-alts">
+      <% if (canDowngrade) { %>
+      <li><a class="xc-alt" href="/services/<%= service.id %>"><%- icon('refresh') %><span><%= t('svc.cancelAltDowngrade') %></span></a></li>
+      <% } %>
+      <li><span class="xc-alt xc-alt-static"><%- icon('chat') %><span><%- t('svc.cancelAltSupport', { link: `<a href="/tickets/new">${t('svc.cancelAltSupportLink')}</a>` }) %></span></span></li>
+    </ul>
   </section>
+
+  <details class="xc-card xc-flow" id="cancelDetails" data-xc-in>
+    <summary class="xc-open"><span><%= t('svc.cancelShow') %></span><%- icon('chev') %></summary>
+    <form method="post" action="/services/<%= service.id %>/cancel" class="xc-form" id="cancelForm">
+      <div class="xc-step" data-step>
+        <span class="xc-num" aria-hidden="true">1</span>
+        <div class="xc-step-body">
+          <p class="xc-label"><%= t('svc.when') %></p>
+          <input type="hidden" name="type" id="cancelType" value="End of Billing Period">
+          <p class="xc-fact"><%= t('svc.endOfPeriod') %><% if (service.nextduedate && !/^0000/.test(String(service.nextduedate))) { %><span class="xc-date"><%= t('svc.cancelRunsUntil', { date: fmtDate(service.nextduedate) }) %></span><% } %></p>
+        </div>
+      </div>
+
+      <fieldset class="xc-step" data-step data-check="reason">
+        <span class="xc-num" aria-hidden="true">2</span>
+        <div class="xc-step-body">
+          <legend class="xc-label"><%= t('svc.reasonCategory') %></legend>
+          <div class="xc-reasons">
+            <% reasons.forEach(r => { %>
+            <label class="xc-chip"><input type="radio" name="reasonCategory" required value="<%= r %>"><span><%= t('svc.reason.' + r) %></span></label>
+            <% }) %>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="xc-step" data-step data-check="details">
+        <span class="xc-num" aria-hidden="true">3</span>
+        <div class="xc-step-body">
+          <label class="xc-label" for="reasonDetails"><%= t('svc.reason') %></label>
+          <textarea name="reasonDetails" id="reasonDetails" rows="4" minlength="20" required maxlength="500" aria-describedby="reasonCount"></textarea>
+          <p class="xc-count" id="reasonCount" aria-live="polite"><span data-count>0 / 20</span></p>
+        </div>
+      </div>
+
+      <div class="xc-step" data-step data-check="name">
+        <span class="xc-num" aria-hidden="true">4</span>
+        <div class="xc-step-body">
+          <label class="xc-label" for="confirmName"><%= t('svc.confirmName', { name: confirmText }) %></label>
+          <input type="text" name="confirmName" id="confirmName" autocomplete="off" spellcheck="false" required>
+        </div>
+      </div>
+
+      <div class="xc-submit">
+        <button type="submit" class="btn red" id="cancelSubmit" disabled><%= t('svc.cancelCta') %></button>
+        <a class="btn ghost" href="/services/<%= service.id %>"><%= t('svc.cancelKeep') %></a>
+      </div>
+    </form>
+  </details>
 </div>
+<script src="/vendor/animejs/anime.umd.min.js"></script>
 <script>
 (function () {
+  var form = document.getElementById('cancelForm');
+  var details = document.getElementById('cancelDetails');
   var input = document.getElementById('confirmName');
+  var text = document.getElementById('reasonDetails');
   var btn = document.getElementById('cancelSubmit');
+  var counter = document.querySelector('[data-count]');
   var expected = <%- JSON.stringify(confirmText.toLowerCase()) %>;
-  if (input && btn) {
-    input.addEventListener('input', function () {
-      btn.disabled = input.value.trim().toLowerCase() !== expected;
-    });
+  var anime = window.anime;
+  var still = !anime || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!form || !btn) return;
+
+  function state() {
+    var reason = !!form.querySelector('input[name="reasonCategory"]:checked');
+    var len = text ? text.value.trim().length : 0;
+    var name = input ? input.value.trim().toLowerCase() === expected : false;
+    return { reason: reason, details: len >= 20, name: name, len: len };
   }
+
+  function update() {
+    var s = state();
+    if (counter) counter.textContent = s.len >= 20 ? String(Math.min(s.len, 500)) : s.len + ' / 20';
+    ['reason', 'details', 'name'].forEach(function (k) {
+      var step = form.querySelector('[data-check="' + k + '"]');
+      if (!step) return;
+      var was = step.classList.contains('is-done');
+      step.classList.toggle('is-done', s[k]);
+      if (s[k] && !was && !still) {
+        anime.animate(step.querySelector('.xc-num'), { scale: [0.7, 1], duration: 420, ease: 'outBack' });
+      }
+    });
+    var ready = s.reason && s.details && s.name;
+    if (btn.disabled === ready) {
+      btn.disabled = !ready;
+      if (ready && !still) anime.animate(btn, { scale: [0.96, 1], duration: 360, ease: 'outBack' });
+    }
+  }
+
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  update();
+
+  if (still) return;
+  anime.animate('[data-xc-in]', { opacity: [0, 1], translateY: [12, 0], duration: 560, ease: 'outQuart', delay: anime.stagger(80) });
+  if (details) details.addEventListener('toggle', function () {
+    if (!details.open) return;
+    anime.animate(form.querySelectorAll('[data-step], .xc-submit'), { opacity: [0, 1], translateY: [10, 0], duration: 460, ease: 'outQuart', delay: anime.stagger(70) });
+  });
 })();
 </script>
 <%- include('_foot') %>

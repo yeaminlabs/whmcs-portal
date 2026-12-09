@@ -574,7 +574,7 @@ router.get('/services/:id/cancel', async (req, res) => {
     const service = await ownedService(req.session.clientId, cleanInt(req.params.id));
     if (!service) return notFound(res, '/services');
     const upgrades = await catalog.siblingsOf(service.pid, res.locals.displayCurrency.code).catch(() => []);
-    res.render('service-cancel', { title: res.locals.t('svc.cancel'), service, upgrades, error: null });
+    res.render('service-cancel', { title: res.locals.t('svc.cancel'), service, upgrades, error: null, cancelPage: true });
   } catch (e) { res.render('error', { title: 'Cancel', message: e.message, back: '/services' }); }
 });
 

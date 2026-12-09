@@ -49,6 +49,7 @@ const isPublic = !(session && session.clientId) && typeof publicPage !== 'undefi
 <% if (!(session && session.clientId) && !(typeof publicPage !== 'undefined' && publicPage)) { %><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap"><% } %>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/theme.css">
+<% if (typeof cancelPage !== 'undefined' && cancelPage) { %><link rel="stylesheet" href="/css/service-cancel.css"><% } %>
 <% if (typeof kind !== 'undefined' && kind === 'openclaw') { %><link rel="stylesheet" href="/css/openclaw.css"><% } %>
 <% if (ti === 'Contact') { %><link rel="stylesheet" href="/css/contact.css"><% } %>
 <% if (ti === 'DNS lookup') { %><link rel="stylesheet" href="/css/dns-lookup.css"><% } %>
