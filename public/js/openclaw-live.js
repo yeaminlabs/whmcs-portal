@@ -151,7 +151,7 @@
   function applyStats(d) {
     if (!d) return;
     if (cpuEl) {
-      if (d.cpu_pct !== undefined) cpuEl.textContent = `${d.cpu_pct}% / ${cpuEl.dataset.limit} core(s)`;
+      if (d.cpu_pct !== undefined) cpuEl.textContent = `${d.cpu_pct}%`;
       else if (d.cpu_text) cpuEl.textContent = d.cpu_text;
     }
     if (ramEl) {

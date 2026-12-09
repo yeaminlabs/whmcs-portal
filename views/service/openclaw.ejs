@@ -8,54 +8,95 @@ const state = STATES.includes(p.state) ? p.state : 'unknown';
 const res = p.resources || {};
 const confirmText = String(s.domain || s.name || '').trim();
 const hasAction = (fn) => actions.some(a => a.fn === fn);
+const off = active ? '' : ' disabled';
+const live = hasAction('get_ws_token');
+const liveStats = live && active;
+const controls = actions.filter(a => /^Client(Start|Stop|Restart|Reinstall)$/.test(a.fn));
+const restartFn = (controls.find(a => /restart/i.test(a.fn)) || {}).fn || null;
+const act = `/services/${s.id}/action`;
 %>
-<div class="detail-grid">
+<div class="detail-grid claw">
   <div>
-    <section class="panel">
+    <section class="panel claw-instance" id="svc-actions">
       <header>
-        <span class="svc-hgroup"><%= t('svcx.n8n.clawTitle') %><span class="svc-state" data-state="<%= state %>"><i aria-hidden="true"></i><%= t('svcx.state.' + state) %></span></span>
+        <span class="svc-hgroup"><%= t('svcx.n8n.clawTitle') %><span class="svc-state" data-state="<%= state %>"><i aria-hidden="true"></i><%= t('svcx.state.' + state) %></span><% if (liveStats) { %><span id="claw-stats-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.live') %></span><% } %></span>
         <% if (p.url && active) { %><a class="btn btn-sm red" href="<%= p.url %>" target="_blank" rel="noopener noreferrer"><%- icon('external') %><%= t('svcx.openInstance') %></a><% } %>
       </header>
       <div class="svc-body">
-        <div class="svc-url">
-          <span class="svc-label"><%= t('svcx.n8n.url') %></span>
+        <div class="claw-address">
           <% if (p.url) { %>
           <span class="svc-copyable"><a class="mono" href="<%= p.url %>" target="_blank" rel="noopener noreferrer"><%= p.url %></a><button type="button" class="svc-copy" data-copy="<%= p.url %>" aria-label="<%= t('svcx.copyValue', { value: p.url }) %>" hidden><%- icon('copy') %></button></span>
           <% } else { %><span class="svc-muted"><%= t('svcx.n8n.noUrl') %></span><% } %>
+          <% if (p.version) { %><span class="claw-version"><%= t('svcx.n8n.version') %> <b><%= p.version %></b></span><% } %>
         </div>
-        <div class="svc-specs">
-          <div><%- icon('cpu') %><span><%= t('svcx.cpu') %></span><b><%= res.cpu != null ? t('svcx.cores', { n: res.cpu }) : '—' %></b></div>
-          <div><%- icon('ram') %><span><%= t('svcx.ram') %></span><b><%= res.ram || '—' %></b></div>
-          <div><%- icon('disk') %><span><%= t('svcx.storage') %></span><b><%= res.disk || '—' %></b></div>
-        </div>
-      </div>
-      <dl class="kv svc-kv-top">
-        <div><dt><%= t('svcx.n8n.version') %></dt><dd><%= p.version || '—' %></dd></div>
-      </dl>
-    </section>
 
-    <section class="panel" id="svc-actions">
-      <header><span><%= t('svcx.controls') %></span><a href="/services/<%= s.id %>" class="svc-head-link"><%- icon('refresh') %><%= t('svcx.refresh') %></a></header>
-      <div class="svc-body">
-        <% const controls = actions.filter(a => /^Client(Start|Stop|Restart|Reinstall)$/.test(a.fn)); %>
+        <dl class="claw-usage">
+          <div>
+            <dt><%= t('svcx.cpu') %></dt>
+            <dd><% if (liveStats) { %><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b><% } %><small><%= res.cpu != null ? (liveStats ? t('svcx.claw.ofLimit', { limit: t('svcx.cores', { n: res.cpu }) }) : t('svcx.cores', { n: res.cpu })) : '' %></small></dd>
+          </div>
+          <div>
+            <dt><%= t('svcx.ram') %></dt>
+            <dd><% if (liveStats) { %><b id="claw-stat-ram">—</b><% } %><small><%= res.ram ? (liveStats ? t('svcx.claw.ofLimit', { limit: res.ram }) : res.ram) : '' %></small></dd>
+          </div>
+          <% if (res.disk) { %>
+          <div>
+            <dt><%= t('svcx.storage') %></dt>
+            <dd><b><%= res.disk %></b><small><%= t('svcx.claw.allocated') %></small></dd>
+          </div>
+          <% } %>
+        </dl>
+
         <% if (controls.length) { %>
-          <%- include('_actions', { list: controls, primary: controls.some(a => /restart/i.test(a.fn)) ? controls.find(a => /restart/i.test(a.fn)).fn : null }) %>
+        <div class="claw-power">
+          <%- include('_actions', { list: controls, primary: restartFn }) %>
           <% if (!active) { %><p class="hint"><%= t('svcx.whenActive') %></p><% } %>
-        <% } else { %><p class="svc-muted"><%= t('svcx.noActions') %></p><% } %>
+        </div>
+        <% } %>
         <%- include('_result') %>
       </div>
     </section>
 
-    <% if (hasAction('get_models') || hasAction('save_api_key') || hasAction('update_model')) { %>
-    <section class="panel">
-      <header><span><%= t('svcx.claw.models') %></span></header>
-      <div class="svc-body svc-n8n-tools">
+    <% if (live) { %>
+    <section class="panel claw-terminal">
+      <header>
+        <span class="svc-hgroup"><%= t('svcx.claw.terminal') %><span id="claw-term-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.connected') %></span></span>
+        <span class="svc-row">
+          <button type="button" class="btn ghost btn-sm" id="claw-term-disconnect" hidden><%= t('svcx.claw.disconnect') %></button>
+          <button type="button" class="btn btn-sm" id="claw-term-connect"<%= off %>><%- icon('terminal') %><span><%= t('svcx.claw.connect') %></span></button>
+        </span>
+      </header>
+      <p class="sr-only" id="claw-term-status" aria-live="polite"><%= t('svcx.claw.notConnected') %></p>
+      <div id="claw-term-mount" class="svc-terminal"><p class="claw-term-idle"><%= t('svcx.claw.terminalHint') %></p></div>
+    </section>
+    <script type="application/json" id="claw-live-i18n"><%- JSON.stringify({
+      connecting: t('svcx.claw.connecting'), connected: t('svcx.claw.connected'), notConnected: t('svcx.claw.notConnected'),
+      disconnect: t('svcx.claw.disconnect'), connect: t('svcx.claw.connect'), sessionClosed: t('svcx.claw.sessionClosed'),
+      unavailable: t('svcx.claw.termUnavailable'), error: t('svcx.claw.termError'), offline: t('svcx.claw.offline'),
+    }).replace(/</g, '\\u003c') %></script>
+    <script src="/js/openclaw-live.js" data-service-id="<%= s.id %>" defer></script>
+    <% } %>
+
+    <% if (hasAction('get_logs')) { %>
+    <details class="panel claw-section"<% if (active) { %> data-load="claw-logs-load"<% } %>>
+      <summary><span><%= t('svcx.claw.logs') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
+        <div class="claw-subhead">
+          <span><%= t('svcx.claw.recent') %></span>
+          <form method="post" action="<%= act %>" class="svc-act" id="claw-logs-load" data-label="<%= t('svcx.claw.logs') %>" data-args="{}" data-out="claw-logs-out" data-quiet="1"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+        </div>
+        <div id="claw-logs-out" class="claw-out" aria-live="polite"></div>
+      </div>
+    </details>
+    <% } %>
+
+    <% if (hasAction('save_api_key') || hasAction('update_model') || hasAction('get_models')) { %>
+    <details class="panel claw-section"<% if (active && hasAction('get_models')) { %> data-load="claw-models-load"<% } %>>
+      <summary><span><%= t('svcx.claw.models') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
         <p class="hint"><%= t('svcx.claw.modelsHint') %></p>
-        <% if (hasAction('get_models')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewModels') %>" data-args="{}"><input type="hidden" name="fn" value="get_models"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('key') %><span><%= t('svcx.claw.viewModels') %></span></button></form>
-        <% } %>
         <% if (hasAction('save_api_key')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.saveKey') %>">
+        <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.saveKey') %>" data-out="claw-models-msg">
           <input type="hidden" name="fn" value="save_api_key">
           <label><%= t('svcx.claw.provider') %>
             <select name="arg_provider" required>
@@ -70,133 +111,101 @@ const hasAction = (fn) => actions.some(a => a.fn === fn);
             </select>
           </label>
           <label><%= t('svcx.claw.apiKey') %><input type="password" name="arg_apiKey" autocomplete="off" required></label>
-          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.saveKey') %></span></button>
+          <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.claw.saveKey') %></span></button>
         </form>
         <% } %>
         <% if (hasAction('update_model')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.setModel') %>">
+        <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.setModel') %>" data-out="claw-models-msg">
           <input type="hidden" name="fn" value="update_model">
-          <label><%= t('svcx.claw.model') %><input type="text" name="arg_model" placeholder="anthropic/claude-sonnet-4-5" required></label>
-          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.setModel') %></span></button>
+          <label><%= t('svcx.claw.model') %><input type="text" name="arg_model" list="claw-model-options" placeholder="anthropic/claude-sonnet-4-5" required autocomplete="off" spellcheck="false"></label>
+          <datalist id="claw-model-options"></datalist>
+          <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.claw.setModel') %></span></button>
         </form>
         <% } %>
+        <div id="claw-models-msg" class="claw-out" aria-live="polite"></div>
+        <% if (hasAction('get_models')) { %>
+        <div class="claw-subhead">
+          <span><%= t('svcx.claw.available') %></span>
+          <form method="post" action="<%= act %>" class="svc-act" id="claw-models-load" data-label="<%= t('svcx.claw.available') %>" data-args="{}" data-out="claw-models-out" data-quiet="1"><input type="hidden" name="fn" value="get_models"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+        </div>
+        <div id="claw-models-out" class="claw-out" aria-live="polite"></div>
+        <% } %>
       </div>
-    </section>
+    </details>
     <% } %>
 
-    <% if (hasAction('get_env_vars') || hasAction('set_env_var') || hasAction('delete_env_var')) { %>
-    <section class="panel">
-      <header><span><%= t('svcx.claw.envFile') %></span></header>
-      <div class="svc-body svc-n8n-tools">
+    <% if (hasAction('get_env_vars') || hasAction('set_env_var')) { %>
+    <details class="panel claw-section"<% if (active && hasAction('get_env_vars')) { %> data-load="claw-env-load"<% } %>>
+      <summary><span><%= t('svcx.claw.envFile') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
         <p class="hint"><%= t('svcx.claw.envHint') %></p>
         <% if (hasAction('get_env_vars')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewEnv') %>" data-args="{}"><input type="hidden" name="fn" value="get_env_vars"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('file') %><span><%= t('svcx.claw.viewEnv') %></span></button></form>
+        <div class="claw-subhead">
+          <span><%= t('svcx.claw.variables') %></span>
+          <form method="post" action="<%= act %>" class="svc-act" id="claw-env-load" data-label="<%= t('svcx.claw.envFile') %>" data-args="{}" data-out="claw-env-out" data-quiet="1"<% if (hasAction('delete_env_var')) { %> data-delete-form="claw-env-delete"<% } %>><input type="hidden" name="fn" value="get_env_vars"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+        </div>
         <% } %>
+        <div id="claw-env-out" class="claw-out" aria-live="polite"></div>
         <% if (hasAction('set_env_var')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.saveVar') %>">
+        <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.saveVar') %>" data-out="claw-env-out"<% if (hasAction('delete_env_var')) { %> data-delete-form="claw-env-delete"<% } %>>
           <input type="hidden" name="fn" value="set_env_var">
-          <label><%= t('svcx.claw.varName') %><input type="text" name="arg_key" pattern="[A-Za-z0-9_]+" required></label>
-          <label><%= t('svcx.claw.varValue') %><input type="text" name="arg_value"></label>
-          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.saveVar') %></span></button>
+          <label><%= t('svcx.claw.varName') %><input type="text" name="arg_key" pattern="[A-Za-z0-9_]+" required autocomplete="off" spellcheck="false"></label>
+          <label><%= t('svcx.claw.varValue') %><input type="text" name="arg_value" autocomplete="off" spellcheck="false"></label>
+          <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.claw.saveVar') %></span></button>
         </form>
         <% } %>
         <% if (hasAction('delete_env_var')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.deleteVar') %>" data-confirm="1">
+        <form method="post" action="<%= act %>" class="svc-act" id="claw-env-delete" data-label="<%= t('svcx.claw.deleteVar') %>" data-confirm="1" data-out="claw-env-out" data-delete-form="claw-env-delete" hidden>
           <input type="hidden" name="fn" value="delete_env_var">
-          <label><%= t('svcx.claw.varName') %><input type="text" name="arg_key" pattern="[A-Za-z0-9_]+" required></label>
-          <button type="submit" class="btn ghost danger"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.deleteVar') %></span></button>
+          <input type="hidden" name="arg_key" value="">
+          <button type="submit"<%= off %>><span><%= t('svcx.claw.deleteVar') %></span></button>
         </form>
         <% } %>
       </div>
-    </section>
+    </details>
     <% } %>
 
     <% if (hasAction('get_json') || hasAction('save_json') || hasAction('reset_json')) { %>
-    <section class="panel">
-      <header><span><%= t('svcx.claw.config') %></span></header>
-      <div class="svc-body svc-n8n-tools">
+    <details class="panel claw-section"<% if (active && hasAction('get_json')) { %> data-load="claw-config-load"<% } %>>
+      <summary><span><%= t('svcx.claw.config') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
         <p class="hint"><%= t('svcx.claw.configHint') %></p>
         <% if (hasAction('get_json')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewConfig') %>" data-args="{}"><input type="hidden" name="fn" value="get_json"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('file') %><span><%= t('svcx.claw.viewConfig') %></span></button></form>
+        <form method="post" action="<%= act %>" class="svc-act" id="claw-config-load" data-label="<%= t('svcx.claw.config') %>" data-args="{}" data-out="claw-config-out" data-quiet="1" data-fill="claw-config-json" hidden><input type="hidden" name="fn" value="get_json"><button type="submit"<%= off %>><span><%= t('svcx.claw.reload') %></span></button></form>
         <% } %>
+        <div id="claw-config-out" class="claw-out" aria-live="polite"></div>
         <% if (hasAction('save_json')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.saveConfig') %>" data-confirm="1">
+        <form method="post" action="<%= act %>" class="svc-act claw-config-form" data-label="<%= t('svcx.claw.saveConfig') %>" data-confirm="1" data-out="claw-config-out">
           <input type="hidden" name="fn" value="save_json">
-          <textarea name="arg_json" rows="6" placeholder="<%= t('svcx.claw.configPlaceholder') %>" required></textarea>
-          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.saveConfig') %></span></button>
+          <label class="sr-only" for="claw-config-json"><%= t('svcx.claw.config') %></label>
+          <textarea name="arg_json" id="claw-config-json" rows="12" spellcheck="false" placeholder="<%= t('svcx.claw.configPlaceholder') %>" required></textarea>
+          <button type="submit" class="btn"<%= off %>><span><%= t('svcx.claw.saveConfig') %></span></button>
         </form>
         <% } %>
         <% if (hasAction('reset_json')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.resetConfig') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}"><input type="hidden" name="fn" value="reset_json"><button type="submit" class="btn ghost danger"<% if (!active) { %> disabled<% } %>><%- icon('refresh') %><span><%= t('svcx.claw.resetConfig') %></span></button></form>
+        <form method="post" action="<%= act %>" class="svc-act claw-reset" data-label="<%= t('svcx.claw.resetConfig') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}" data-out="claw-config-out" data-fill="claw-config-json"><input type="hidden" name="fn" value="reset_json"><button type="submit" class="btn ghost danger btn-sm"<%= off %>><span><%= t('svcx.claw.resetConfig') %></span></button></form>
         <% } %>
       </div>
-    </section>
+    </details>
     <% } %>
-
-    <% if (hasAction('get_logs')) { %>
-    <section class="panel">
-      <header><span><%= t('svcx.claw.logs') %></span></header>
-      <div class="svc-body svc-n8n-tools">
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.viewLogs') %>" data-args="{}"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('file') %><span><%= t('svcx.claw.viewLogs') %></span></button></form>
-      </div>
-    </section>
-    <% } %>
-
-    <% if (hasAction('get_ws_token')) { %>
-    <section class="panel">
-      <header>
-        <span><%= t('svcx.claw.liveStats') %></span>
-        <span id="claw-stats-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.live') %></span>
-      </header>
-      <div class="svc-body">
-        <p class="hint"><%= t('svcx.claw.statsHint') %></p>
-        <div class="svc-specs" id="claw-stats-specs">
-          <div><%- icon('cpu') %><span><%= t('svcx.cpu') %></span><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b></div>
-          <div><%- icon('ram') %><span><%= t('svcx.ram') %></span><b id="claw-stat-ram">—</b></div>
-          <div><%- icon('disk') %><span><%= t('svcx.storage') %></span><b id="claw-stat-disk">—</b></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <header>
-        <span><%= t('svcx.claw.terminal') %></span>
-        <div class="svc-row">
-          <span id="claw-term-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.connected') %></span>
-          <button type="button" class="btn ghost btn-sm" id="claw-term-disconnect" hidden><%= t('svcx.claw.disconnect') %></button>
-          <button type="button" class="btn btn-sm" id="claw-term-connect"<% if (!active) { %> disabled<% } %>><%- icon('terminal') %><span><%= t('svcx.claw.connect') %></span></button>
-        </div>
-      </header>
-      <div class="svc-body" style="padding:0">
-        <p class="hint" style="margin:12px 16px"><%= t('svcx.claw.terminalHint') %> <span id="claw-term-status" class="svc-muted"><%= t('svcx.claw.notConnected') %></span></p>
-        <div id="claw-term-mount" class="svc-terminal"></div>
-      </div>
-    </section>
-    <% } %>
-
-    <script type="application/json" id="claw-live-i18n"><%- JSON.stringify({
-      connecting: t('svcx.claw.connecting'), connected: t('svcx.claw.connected'), notConnected: t('svcx.claw.notConnected'),
-      disconnect: t('svcx.claw.disconnect'), connect: t('svcx.claw.connect'), sessionClosed: t('svcx.claw.sessionClosed'),
-      unavailable: t('svcx.claw.termUnavailable'), error: t('svcx.claw.termError'), offline: t('svcx.claw.offline'),
-    }).replace(/</g, '\\u003c') %></script>
-    <script src="/js/openclaw-live.js" data-service-id="<%= s.id %>" defer></script>
 
     <% if (hasAction('change_password') || hasAction('update_gateway_token')) { %>
-    <section class="panel">
-      <header><span><%= t('svcx.claw.settings') %></span></header>
-      <div class="svc-body svc-n8n-tools">
+    <details class="panel claw-section">
+      <summary><span><%= t('svcx.claw.settings') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
         <% if (hasAction('change_password')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.claw.changePassword') %>" data-confirm="1">
+        <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.changePassword') %>" data-confirm="1" data-out="claw-settings-out">
           <input type="hidden" name="fn" value="change_password">
-          <label><%= t('svcx.claw.newPassword') %><input type="password" name="arg_password" minlength="8" required></label>
-          <button type="submit" class="btn ghost"<% if (!active) { %> disabled<% } %>><span><%= t('svcx.claw.changePassword') %></span></button>
+          <label><%= t('svcx.claw.newPassword') %><input type="password" name="arg_password" minlength="8" required autocomplete="new-password"></label>
+          <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.claw.changePassword') %></span></button>
         </form>
         <% } %>
         <% if (hasAction('update_gateway_token')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.claw.regenToken') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}"><input type="hidden" name="fn" value="update_gateway_token"><button type="submit" class="btn ghost danger"<% if (!active) { %> disabled<% } %>><%- icon('key') %><span><%= t('svcx.claw.regenToken') %></span></button></form>
+        <form method="post" action="<%= act %>" class="svc-act claw-reset" data-label="<%= t('svcx.claw.regenToken') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}" data-out="claw-settings-out"><input type="hidden" name="fn" value="update_gateway_token"><button type="submit" class="btn ghost danger btn-sm"<%= off %>><%- icon('key') %><span><%= t('svcx.claw.regenToken') %></span></button></form>
         <% } %>
+        <div id="claw-settings-out" class="claw-out" aria-live="polite"></div>
       </div>
-    </section>
+    </details>
     <% } %>
   </div>
 

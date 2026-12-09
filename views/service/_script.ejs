@@ -15,6 +15,8 @@
   network: t('svcx.err.network'), tooMany: t('svcx.err.rate'), newPassword: t('svcx.newPassword'),
   passwordOnce: t('svcx.passwordOnce'), copy: t('svcx.copy'), copied: t('svcx.copied'), openConsole: t('svcx.openConsole'),
   opening: t('svcx.opening'), download: t('svcx.download'), refresh: t('svcx.refresh'),
+  loading: t('svcx.claw.loading'), empty: t('svcx.claw.emptyLogs'), noVars: t('svcx.claw.noVars'),
+  managed: t('svcx.claw.managed'), remove: t('svcx.claw.remove'), removeVar: t('svcx.claw.removeVar'),
 }).replace(/</g, '\\u003c') %></script>
 <template id="svc-ico-copy"><%- icon('copy') %></template>
 <template id="svc-ico-external"><%- icon('external') %></template>
@@ -79,6 +81,98 @@
     dlg.showModal();
     if (danger) input.focus();
     return new Promise((resolve) => dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true }));
+  }
+
+  // Sections that own their output (data-out) render it in place, as real content, not a JSON dump.
+  function renderEnv(target, d, form) {
+    const locked = Array.isArray(d.locked_vars) ? d.locked_vars : [];
+    const custom = Array.isArray(d.user_vars) ? d.user_vars : [];
+    const delForm = form && form.dataset.deleteForm ? document.getElementById(form.dataset.deleteForm) : null;
+    if (!locked.length && !custom.length) { target.append(el('p', 'svc-muted', L.noVars)); return; }
+    const table = el('table', 'claw-vars');
+    const body = el('tbody');
+    const row = (v, isLocked) => {
+      const tr = el('tr');
+      const k = el('td', 'mono', String(v.key || ''));
+      const val = el('td', 'mono claw-vars-val', isLocked || v.masked ? '••••••••' : String(v.value == null ? '' : v.value));
+      const act = el('td', 'claw-vars-act');
+      if (isLocked) act.append(el('span', 'svc-muted', L.managed));
+      else if (delForm) {
+        const b = el('button', 'btn ghost btn-sm danger', L.remove);
+        b.type = 'button';
+        b.setAttribute('aria-label', fill(L.removeVar, { name: v.key }));
+        b.addEventListener('click', () => { delForm.querySelector('[name="arg_key"]').value = v.key; delForm.requestSubmit(); });
+        act.append(b);
+      }
+      tr.append(k, val, act);
+      body.append(tr);
+    };
+    custom.forEach((v) => row(v, false));
+    locked.forEach((v) => row(v, true));
+    table.append(body);
+    target.append(table);
+  }
+  function renderModels(target, d) {
+    const models = Array.isArray(d.models) ? d.models : [];
+    if (!models.length || models.some((m) => !m || typeof m !== 'object')) {
+      const pre = el('pre', 'svc-logs');
+      pre.textContent = JSON.stringify(d.models, null, 2);
+      target.append(pre);
+      return;
+    }
+    const list = el('ul', 'claw-models');
+    models.forEach((m) => {
+      const li = el('li');
+      const id = String(m.id || m.model || m.name || '');
+      li.append(el('span', null, String(m.label || m.name || id)), el('code', 'mono', id));
+      if (m.provider) li.append(el('small', null, String(m.provider)));
+      list.append(li);
+    });
+    target.append(list);
+    const opts = document.getElementById('claw-model-options');
+    if (opts) {
+      opts.replaceChildren();
+      models.forEach((m) => { const o = el('option'); o.value = String(m.id || m.model || m.name || ''); o.label = String(m.label || ''); opts.append(o); });
+    }
+  }
+  function showInPlace(res, form, target) {
+    target.replaceChildren();
+    target.removeAttribute('aria-busy');
+    const d = res.data || {};
+    if (!res.ok || !form.dataset.quiet) {
+      const box = el('div', `alert ${res.ok ? 'ok' : 'err'} svc-msg`);
+      if (!res.ok) box.setAttribute('role', 'alert');
+      if (res.ok && res.detail) box.append(el('span', null, res.detail));
+      else {
+        box.append(el('strong', null, res.message || L.failed));
+        if (res.detail) box.append(' ', el('span', null, res.detail));
+      }
+      target.append(box);
+    }
+    if (!res.ok) return;
+    if (d.logs != null) {
+      const pre = el('pre', 'svc-logs', String(d.logs) || L.empty);
+      pre.tabIndex = 0;
+      target.append(pre);
+      pre.scrollTop = pre.scrollHeight;
+    }
+    if (d.json != null) {
+      const ta = form.dataset.fill ? document.getElementById(form.dataset.fill) : null;
+      if (ta) ta.value = d.json;
+      else target.append(el('pre', 'svc-logs', d.json));
+    }
+    if (d.locked_vars || d.user_vars) renderEnv(target, d, form);
+    if (d.models) renderModels(target, d);
+    if (d.token && !d.wsUrl) {
+      const box = el('div', 'svc-secret');
+      const b = el('button', 'btn ghost btn-sm svc-copy');
+      b.type = 'button';
+      b.dataset.copy = String(d.token);
+      b.append(iconOf('copy'), el('span', null, L.copy));
+      box.append(el('code', 'mono', String(d.token)), b);
+      target.append(box);
+      bindCopy(b);
+    }
   }
 
   function show(res) {
@@ -176,6 +270,8 @@
       if (win) { try { win.opener = null; win.document.title = L.opening; win.document.body.textContent = L.opening; } catch (e) { /* cross-origin */ } }
     }
     form.dataset.busy = '1';
+    const busyOut = form.dataset.out ? document.getElementById(form.dataset.out) : null;
+    if (busyOut && form.dataset.quiet) { busyOut.setAttribute('aria-busy', 'true'); if (!busyOut.childElementCount) busyOut.append(el('p', 'svc-muted', L.loading)); }
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     btn.classList.add('is-busy');
@@ -195,7 +291,8 @@
       if (res.ok && res.data && res.data.url) win.location.href = res.data.url;
       else win.close();
     }
-    show(res);
+    const target = form.dataset.out ? document.getElementById(form.dataset.out) : null;
+    if (target) showInPlace(res, form, target); else show(res);
     delete form.dataset.busy;
     btn.disabled = false;
     btn.removeAttribute('aria-busy');
@@ -213,5 +310,14 @@
     }
     run(form, confirmed);
   }));
+
+  // A disclosure section with a loader form fetches its data the first time it opens.
+  document.querySelectorAll('details[data-load]').forEach((det) => {
+    const loader = document.getElementById(det.dataset.load);
+    if (!loader) return;
+    const go = () => { if (det.open && !det.dataset.loaded) { det.dataset.loaded = '1'; loader.requestSubmit(); } };
+    det.addEventListener('toggle', go);
+    go();
+  });
 })();
 </script>

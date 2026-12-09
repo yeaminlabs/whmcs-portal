@@ -1,0 +1,101 @@
+/* Hallmark · shape: app screen · genre: modern-minimal (inferred) · theme: brand · redesign: full
+ * paper: #ffffff on #f5f6f8 · accent: #d0021b (SNBD red, kept) · display: Inter · body: Inter
+ * nav: kept (portal shell) · signature: the instance panel, live usage beside plan limits · states: loading, error, empty, full
+ * axes: light/sans/red · posture: settled · contrast: pass · scope: app · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H- E3 S3 R3 V3 · weakest: S, the advanced tools fold into disclosures so the first screen is the instance alone */
+/* Hallmark · dropped plan-spec tiles (merged into live usage), live-stats storage tile (the stream never sends disk), refresh-status link, view-* dump buttons (sections load on open) · the user asked to remove non-working and for-show items */
+
+:root{
+  --claw-paper:var(--surface,#fff);
+  --claw-sunk:var(--g50,#f9fafb);
+  --claw-line:var(--line,#eaecf0);
+  --claw-field-line:var(--g300,#d0d5dd);
+  --claw-ink:var(--ink,#101828);
+  --claw-muted:var(--g600,#475467);
+  --claw-faint:var(--g500,#667085);
+  --claw-accent:var(--red,#d0021b);
+  --claw-night:#0d0f13;
+  --claw-night-ink:#98a2b3;
+  --claw-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --claw-dur:140ms;
+}
+
+/* Instance: address, usage against plan, power */
+.claw .claw-address{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-width:0}
+.claw .claw-address .mono{font-size:14px;color:var(--claw-ink)}
+.claw .claw-version{font-size:13px;color:var(--claw-faint)}
+.claw .claw-version b{font-weight:600;color:var(--claw-ink);font-variant-numeric:tabular-nums}
+
+.claw .claw-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));margin:16px 0 0;border-top:1px solid var(--claw-line);border-bottom:1px solid var(--claw-line)}
+.claw .claw-usage > div{padding:12px 16px 12px 0;min-width:0}
+.claw .claw-usage > div + div{padding-left:16px;border-left:1px solid var(--claw-line)}
+.claw .claw-usage dt{font-size:13px;color:var(--claw-muted);margin:0 0 4px}
+.claw .claw-usage dd{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.claw .claw-usage b{font-size:20px;font-weight:600;line-height:1.2;color:var(--claw-ink);font-variant-numeric:tabular-nums}
+.claw .claw-usage small{font-size:13px;color:var(--claw-faint)}
+.claw .claw-usage dd small:only-child{font-size:20px;font-weight:600;color:var(--claw-ink)}
+
+.claw .claw-power{margin-top:16px}
+.claw .claw-power .svc-actions{margin:0}
+.claw .claw-power .hint{margin:8px 0 0}
+
+/* Terminal: one dark surface, idle text until connected */
+.claw .claw-terminal .svc-terminal{position:relative;height:360px;background:var(--claw-night)}
+.claw .claw-terminal .svc-terminal:has(.claw-term-idle){height:120px}
+.claw .claw-term-idle{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;font:13px/1.5 var(--claw-mono);color:var(--claw-night-ink)}
+
+/* Disclosure sections: closed by default, load on open */
+.claw .claw-section > summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;font-size:16px;font-weight:600;color:var(--claw-ink);cursor:pointer;list-style:none;border-radius:var(--r,16px)}
+.claw .claw-section > summary::-webkit-details-marker{display:none}
+.claw .claw-section > summary .ico{width:18px;height:18px;color:var(--claw-faint);transform:rotate(90deg);transition:transform var(--claw-dur) ease}
+.claw .claw-section[open] > summary{border-bottom:1px solid var(--claw-line);border-radius:var(--r,16px) var(--r,16px) 0 0}
+.claw .claw-section[open] > summary .ico{transform:rotate(-90deg)}
+.claw .claw-section > summary:hover{background:var(--claw-sunk)}
+.claw .claw-section > summary:active{background:var(--claw-line)}
+.claw .claw-section > summary:focus-visible{outline:2px solid var(--claw-accent);outline-offset:-2px}
+.claw .claw-section .svc-body > .hint:first-child{margin-top:0}
+
+.claw .claw-subhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px;font-size:14px;font-weight:600;color:var(--claw-ink)}
+.claw .claw-section .svc-body > .claw-subhead:first-child{margin-top:0}
+.claw .claw-out:empty{display:none}
+.claw .claw-out{margin:0 0 4px}
+.claw .claw-out > .alert{margin:0 0 12px}
+.claw .claw-out[aria-busy="true"]{opacity:.6}
+
+/* Forms: label above field, action on the same line where it fits */
+.claw .claw-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:0 0 16px}
+.claw .claw-form label{display:grid;gap:8px;flex:1 1 200px;min-width:0;font-size:13px;font-weight:500;color:var(--claw-muted)}
+.claw .claw-form input,.claw .claw-form select,.claw .claw-config-form textarea{width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--claw-field-line);border-radius:8px;background:var(--claw-paper);color:var(--claw-ink);font:inherit;font-size:14px}
+.claw .claw-form input:focus-visible,.claw .claw-form select:focus-visible,.claw .claw-config-form textarea:focus-visible{outline:2px solid var(--claw-accent);outline-offset:1px}
+.claw .claw-form .btn{flex:none;margin:0;min-height:40px}
+.claw .claw-form label > input,.claw .claw-form label > select{margin:0}
+
+.claw .claw-config-form{display:grid;gap:12px;margin:0 0 12px}
+.claw .claw-config-form textarea{min-height:240px;font:13px/1.55 var(--claw-mono);resize:vertical}
+.claw .claw-config-form .btn{justify-self:start}
+.claw .claw-reset{margin:0}
+.claw .claw-section .claw-reset + .claw-out,.claw .claw-section .claw-form + .claw-reset{margin-top:4px}
+
+/* Environment table and model list */
+.claw .claw-vars{width:100%;border-collapse:collapse;margin:0 0 16px;font-size:13px}
+.claw .claw-vars td{padding:8px 0;border-bottom:1px solid var(--claw-line);vertical-align:middle}
+.claw .claw-vars td + td{padding-left:12px}
+.claw .claw-vars .mono{font-family:var(--claw-mono);color:var(--claw-ink);overflow-wrap:anywhere}
+.claw .claw-vars-val{color:var(--claw-muted)}
+.claw .claw-vars-act{width:1%;white-space:nowrap;text-align:right}
+
+.claw .claw-models{list-style:none;margin:0;padding:0;font-size:14px}
+.claw .claw-models li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--claw-line)}
+.claw .claw-models li span{color:var(--claw-ink);font-weight:500}
+.claw .claw-models code{font:12.5px var(--claw-mono);color:var(--claw-muted)}
+.claw .claw-models small{margin-left:auto;font-size:12px;color:var(--claw-faint)}
+
+.claw .claw-section .svc-logs{max-height:420px}
+
+@media (max-width:640px){
+  .claw .claw-usage > div + div{padding-left:0;border-left:0;border-top:1px solid var(--claw-line)}
+  .claw .claw-terminal .svc-terminal{height:300px}
+}
+@media (prefers-reduced-motion:reduce){
+  .claw .claw-section > summary .ico{transition:none}
+}
