@@ -23,6 +23,8 @@ const uptime = require('../lib/uptime');
 const { domainAvailability } = require('../lib/domain-availability');
 const mailer = require('../lib/mailer');
 
+const renewalRequestsInFlight = new Set();
+
 const router = express.Router();
 const GOOGLE_CLIENT_ID = config.googleClientId;
 
@@ -565,6 +567,110 @@ router.post('/services/:id/upgrade', async (req, res) => {
     if (data.result !== 'success') throw new Error(data.message || 'Upgrade failed');
     res.render('service-detail', { title: service.name || 'Service', service, upgrades: [], ordered: data, error: null });
   } catch (e) { res.render('error', { title: 'Upgrade failed', message: e.message, back: '/services' }); }
+});
+
+// Reuse a service's already-generated unpaid renewal invoice; otherwise ask
+// WHMCS to create its native on-demand renewal order (WHMCS 8.8+).
+router.post('/services/:id/renew', async (req, res) => {
+  const serviceId = cleanInt(req.params.id);
+  const clientId = req.session.clientId;
+  if (!serviceId) return notFound(res, '/services');
+  if (renewalRequestsInFlight.has(`${clientId}:${serviceId}`)) {
+    return res.redirect(303, `/services/${serviceId}`);
+  }
+  const lockKey = `${clientId}:${serviceId}`;
+  renewalRequestsInFlight.add(lockKey);
+  try {
+    const service = await ownedService(clientId, serviceId);
+    if (!service) return notFound(res, '/services');
+    if (service.status !== 'Active') throw new Error(res.locals.t('svc.renewUnavailable'));
+    const cycle = String(service.billingcycle || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!['monthly', 'quarterly', 'semiannually', 'annually', 'biennially', 'triennially'].includes(cycle)) {
+      throw new Error(res.locals.t('svc.renewUnavailable'));
+    }
+
+    const invoiceRows = [];
+    const invoicePageSize = 100;
+    let invoiceTotal = Infinity;
+    for (let limitstart = 0; limitstart < invoiceTotal && limitstart < 1000; limitstart += invoicePageSize) {
+      const invoicesResult = await whmcs.call('GetInvoices', {
+        userid: clientId, status: 'Unpaid', limitnum: invoicePageSize, limitstart,
+      });
+      if (!invoicesResult || invoicesResult.result !== 'success') {
+        throw new Error(res.locals.t('svc.renewCheckFailed'));
+      }
+      const invoiceValue = invoicesResult.invoices && invoicesResult.invoices.invoice;
+      const page = !invoiceValue ? [] : Array.isArray(invoiceValue) ? invoiceValue : [invoiceValue];
+      invoiceRows.push(...page);
+      invoiceTotal = Number(invoicesResult.totalresults || invoiceRows.length);
+      if (!page.length) break;
+    }
+    // Fail closed rather than risk a duplicate if WHMCS reports more than the
+    // bounded scan can safely inspect.
+    if (invoiceTotal > invoiceRows.length) throw new Error(res.locals.t('svc.renewCheckFailed'));
+
+    let invoice = null;
+    for (const row of invoiceRows) {
+      const invoiceId = cleanInt(row && (row.id || row.invoiceid));
+      if (!invoiceId) continue;
+      const detail = await whmcs.call('GetInvoice', { invoiceid: invoiceId });
+      if (!detail || detail.result !== 'success' || String(detail.userid) !== String(clientId)) {
+        throw new Error(res.locals.t('svc.renewCheckFailed'));
+      }
+      const itemValue = detail.items && detail.items.item;
+      const items = !itemValue ? [] : Array.isArray(itemValue) ? itemValue : [itemValue];
+      const containsService = items.some((item) => String(item.relid) === String(serviceId)
+        && String(item.type || '').toLowerCase() === 'hosting');
+      if (containsService && String(detail.status).toLowerCase() === 'unpaid') {
+        invoice = detail;
+        break;
+      }
+    }
+
+    if (!invoice) {
+      const paymentMethods = await catalog.paymentMethods();
+      const serviceMethod = String(service.paymentmethod || '');
+      const paymentmethod = paymentMethods.some((method) => method.module === serviceMethod)
+        ? serviceMethod
+        : (paymentMethods[0] && paymentMethods[0].module);
+      if (!paymentmethod) throw new Error(res.locals.t('svc.renewPaymentUnavailable'));
+
+      const order = await whmcs.call('AddOrder', {
+        clientid: clientId,
+        paymentmethod,
+        'servicerenewals[0]': String(serviceId),
+      });
+      if (!order || order.result !== 'success' || !cleanInt(order.orderid) || !cleanInt(order.invoiceid)) {
+        throw new Error(order && order.message || res.locals.t('svc.renewUnavailable'));
+      }
+      // AddOrder creates a pending WHMCS order; accept it without invoking a
+      // provisioning action. WHMCS will apply the renewal when the invoice is paid.
+      const accepted = await whmcs.call('AcceptOrder', {
+        orderid: cleanInt(order.orderid), autosetup: false, sendemail: false,
+      }, { retries: 1 });
+      if (!accepted || accepted.result !== 'success') {
+        throw new Error(accepted && accepted.message || res.locals.t('svc.renewUnavailable'));
+      }
+      invoice = await ownedInvoice(clientId, cleanInt(order.invoiceid));
+      const newInvoiceItemValue = invoice && invoice.items && invoice.items.item;
+      const newInvoiceItems = !newInvoiceItemValue ? [] : Array.isArray(newInvoiceItemValue) ? newInvoiceItemValue : [newInvoiceItemValue];
+      const invoiceIsForService = newInvoiceItems.some((item) => String(item.relid) === String(serviceId)
+        && String(item.type || '').toLowerCase() === 'hosting');
+      if (!invoice || !invoiceIsForService || !['unpaid', 'paid'].includes(String(invoice.status).toLowerCase())) {
+        throw new Error(res.locals.t('svc.renewCheckFailed'));
+      }
+    }
+
+    const invoiceId = cleanInt(invoice.invoiceid || invoice.id);
+    res.redirect(303, String(invoice.status).toLowerCase() === 'unpaid' ? `/invoices/${invoiceId}/pay` : `/invoices/${invoiceId}`);
+  } catch (e) {
+    res.status(422).render('error', {
+      title: res.locals.t('svc.renew'), message: e.message,
+      back: `/services/${serviceId}`,
+    });
+  } finally {
+    renewalRequestsInFlight.delete(lockKey);
+  }
 });
 const CANCEL_REASONS = new Set(['too_expensive', 'not_needed', 'switching_provider', 'performance', 'support', 'other']);
 

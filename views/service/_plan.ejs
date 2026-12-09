@@ -12,6 +12,15 @@
   </form>
 </section>
 <% } %>
+<% if (service.status === 'Active') { %>
+<section class="panel">
+  <header><%= t('svc.renew') %></header>
+  <form method="post" action="/services/<%= service.id %>/renew" class="pad-form">
+    <p class="hint"><%= t('svc.renewHint', { cycle: st(service.billingcycle) }) %></p>
+    <button type="submit" class="btn"><%= t('svc.renewCta', { cycle: st(service.billingcycle) }) %></button>
+  </form>
+</section>
+<% } %>
 
 <% if (['Active', 'Suspended', 'Pending'].includes(service.status)) { %>
 <section class="panel cancel-link-panel">
