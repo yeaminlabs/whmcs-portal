@@ -7,64 +7,107 @@ const STATES = ['running', 'stopped', 'deploying', 'suspended', 'error', 'unknow
 const state = STATES.includes(p.state) ? p.state : 'unknown';
 const res = p.resources || {};
 const isClaw = view.module === 'openclaw_n8n';
-const nativeN8n = view.module === 'snbd_n8n';
 const hasAction = (fn) => actions.some(a => a.fn === fn);
+const off = active ? '' : ' disabled';
+const live = hasAction('get_ws_token');
+const liveStats = live && active;
+const controls = actions.filter(a => /^(start|stop|restart|ClientStart|ClientStop|ClientRestart)$/.test(a.fn));
+const restartFn = (controls.find(a => /restart/i.test(a.fn)) || {}).fn || null;
+const act = `/services/${s.id}/action`;
 %>
-<div class="detail-grid">
+<div class="detail-grid claw">
   <div>
-    <section class="panel">
+    <section class="panel claw-instance" id="svc-actions">
       <header>
-        <span class="svc-hgroup"><%= t(isClaw ? 'svcx.n8n.clawTitle' : 'svcx.n8n.title') %><span class="svc-state" data-state="<%= state %>"><i aria-hidden="true"></i><%= t('svcx.state.' + state) %></span></span>
+        <span class="svc-hgroup"><%= t(isClaw ? 'svcx.n8n.clawTitle' : 'svcx.n8n.title') %><span class="svc-state" data-state="<%= state %>"><i aria-hidden="true"></i><%= t('svcx.state.' + state) %></span><% if (liveStats) { %><span id="claw-stats-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.live') %></span><% } %></span>
         <% if (p.url && active) { %><a class="btn btn-sm red" href="<%= p.url %>" target="_blank" rel="noopener noreferrer"><%- icon('external') %><%= t('svcx.openInstance') %></a><% } %>
       </header>
       <div class="svc-body">
-        <div class="svc-url">
-          <span class="svc-label"><%= t('svcx.n8n.url') %></span>
+        <div class="claw-address">
           <% if (p.url) { %>
           <span class="svc-copyable"><a class="mono" href="<%= p.url %>" target="_blank" rel="noopener noreferrer"><%= p.url %></a><button type="button" class="svc-copy" data-copy="<%= p.url %>" aria-label="<%= t('svcx.copyValue', { value: p.url }) %>" hidden><%- icon('copy') %></button></span>
           <% } else { %><span class="svc-muted"><%= t('svcx.n8n.noUrl') %></span><% } %>
+          <% if (p.version) { %><span class="claw-version"><%= t('svcx.n8n.version') %> <b><%= p.version %></b></span><% } %>
         </div>
-        <div class="svc-specs">
-          <div><%- icon('cpu') %><span><%= t('svcx.cpu') %></span><b><%= res.cpu != null ? t('svcx.cores', { n: res.cpu }) : '—' %></b></div>
-          <div><%- icon('ram') %><span><%= t('svcx.ram') %></span><b><%= res.ram || '—' %></b></div>
-          <div><%- icon('disk') %><span><%= t('svcx.storage') %></span><b><%= res.disk || '—' %></b></div>
-        </div>
-      </div>
-      <dl class="kv svc-kv-top">
-        <div><dt><%= t('svcx.n8n.version') %></dt><dd><%= p.version || '—' %></dd></div>
-        <div><dt><%= t('svcx.n8n.database') %></dt><dd><%= p.database || '—' %></dd></div>
-        <% const modeKey = 'svcx.n8n.mode' + p.mode; %><div><dt><%= t('svcx.n8n.mode') %></dt><dd><%= p.mode ? (t(modeKey) === modeKey ? p.mode : t(modeKey)) : '—' %></dd></div>
-        <% if (p.workers != null) { %><div><dt><%= t('svcx.n8n.workers') %></dt><dd><%= p.workers %></dd></div><% } %>
-      </dl>
-    </section>
 
-    <% if (nativeN8n && (hasAction('get_disk') || hasAction('get_env') || hasAction('save_env'))) { %>
-    <section class="panel" id="n8n-tools">
-      <header><span><%= t('svcx.n8n.tools') %></span></header>
-      <div class="svc-body svc-n8n-tools">
-        <% if (hasAction('get_disk')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.n8n.diskUsage') %>" data-args="{}"><input type="hidden" name="fn" value="get_disk"><button type="submit" class="btn ghost"><%- icon('activity') %><span><%= t('svcx.n8n.diskUsage') %></span></button></form>
-        <% } %>
-        <% if (hasAction('get_env')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= t('svcx.n8n.viewEnvironment') %>" data-args="{}"><input type="hidden" name="fn" value="get_env"><button type="submit" class="btn ghost"><%- icon('file') %><span><%= t('svcx.n8n.viewEnvironment') %></span></button></form>
-        <% } %>
-        <% if (hasAction('save_env')) { %>
-        <form method="post" action="/services/<%= s.id %>/action" class="svc-act svc-n8n-form" data-label="<%= t('svcx.n8n.saveEnvironment') %>" data-confirm="1" data-args="{}"><input type="hidden" name="fn" value="save_env"><textarea name="env" rows="3" placeholder='{"N8N_LOG_LEVEL":"info"}' required></textarea><button type="submit" class="btn ghost"><span><%= t('svcx.n8n.saveEnvironment') %></span></button></form>
-        <% } %>
-      </div>
-    </section>
-    <% } %>
+        <dl class="claw-usage">
+          <div>
+            <dt><%= t('svcx.cpu') %></dt>
+            <dd><% if (liveStats) { %><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b><% } %><small><%= res.cpu != null ? (liveStats ? t('svcx.claw.ofLimit', { limit: t('svcx.cores', { n: res.cpu }) }) : t('svcx.cores', { n: res.cpu })) : '' %></small></dd>
+          </div>
+          <div>
+            <dt><%= t('svcx.ram') %></dt>
+            <dd><% if (liveStats) { %><b id="claw-stat-ram">—</b><% } %><small><%= res.ram ? (liveStats ? t('svcx.claw.ofLimit', { limit: res.ram }) : res.ram) : '' %></small></dd>
+          </div>
+          <% if (res.disk) { %>
+          <div>
+            <dt><%= t('svcx.storage') %></dt>
+            <dd><b><%= res.disk %></b><small><%= t('svcx.claw.allocated') %></small></dd>
+          </div>
+          <% } %>
+        </dl>
 
-    <section class="panel" id="svc-actions">
-      <header><span><%= t('svcx.controls') %></span><a href="/services/<%= s.id %>" class="svc-head-link"><%- icon('refresh') %><%= t('svcx.refresh') %></a></header>
-      <div class="svc-body">
-        <% if (actions.length) { %>
-          <%- include('_actions', { list: actions, primary: actions.some(a => /restart/i.test(a.fn)) ? actions.find(a => /restart/i.test(a.fn)).fn : null }) %>
+        <% if (controls.length) { %>
+        <div class="claw-power">
+          <%- include('_actions', { list: controls, primary: restartFn }) %>
           <% if (!active) { %><p class="hint"><%= t('svcx.whenActive') %></p><% } %>
-        <% } else { %><p class="svc-muted"><%= t('svcx.noActions') %></p><% } %>
+        </div>
+        <% } %>
         <%- include('_result') %>
       </div>
     </section>
+
+    <%- include('_live-terminal') %>
+
+    <% if (hasAction('get_logs')) { %>
+    <details class="panel claw-section"<% if (active) { %> data-load="n8n-logs-load"<% } %>>
+      <summary><span><%= t('svcx.claw.logs') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
+        <div class="claw-subhead">
+          <span><%= t('svcx.claw.recent') %></span>
+          <form method="post" action="<%= act %>" class="svc-act" id="n8n-logs-load" data-label="<%= t('svcx.claw.logs') %>" data-args="{}" data-out="n8n-logs-out" data-quiet="1"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+        </div>
+        <div id="n8n-logs-out" class="claw-out" aria-live="polite"></div>
+      </div>
+    </details>
+    <% } %>
+
+    <% if (hasAction('get_env') || hasAction('save_env')) { %>
+    <details class="panel claw-section"<% if (active && hasAction('get_env')) { %> data-load="n8n-env-load"<% } %>>
+      <summary><span><%= t('svcx.claw.envFile') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
+        <p class="hint"><%= t('svcx.n8n.envHint') %></p>
+        <% if (hasAction('get_env')) { %>
+        <div class="claw-subhead">
+          <span><%= t('svcx.claw.variables') %></span>
+          <form method="post" action="<%= act %>" class="svc-act" id="n8n-env-load" data-label="<%= t('svcx.claw.envFile') %>" data-args="{}" data-out="n8n-env-out" data-quiet="1" data-fill="n8n-env-textarea"><input type="hidden" name="fn" value="get_env"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+        </div>
+        <div id="n8n-env-out" class="claw-out" aria-live="polite"></div>
+        <% } %>
+        <% if (hasAction('save_env')) { %>
+        <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.n8n.saveEnvironment') %>" data-confirm="1" data-out="n8n-env-out">
+          <input type="hidden" name="fn" value="save_env">
+          <textarea name="env" id="n8n-env-textarea" rows="6" spellcheck="false" placeholder='{"N8N_LOG_LEVEL":"info"}' required></textarea>
+          <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.saveEnvironment') %></span></button>
+        </form>
+        <% } %>
+      </div>
+    </details>
+    <% } %>
+
+    <% if (hasAction('change_password')) { %>
+    <details class="panel claw-section">
+      <summary><span><%= t('svcx.n8n.settings') %></span><%- icon('chev') %></summary>
+      <div class="svc-body">
+        <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.n8n.changePassword') %>" data-confirm="1" data-out="n8n-settings-out">
+          <input type="hidden" name="fn" value="change_password">
+          <label><%= t('svcx.n8n.newPassword') %><input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+          <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.changePassword') %></span></button>
+        </form>
+        <div id="n8n-settings-out" class="claw-out" aria-live="polite"></div>
+      </div>
+    </details>
+    <% } %>
 
     <% if (n8nUpdate) { %>
     <section class="panel n8n-update-card" aria-labelledby="n8n-update-title">

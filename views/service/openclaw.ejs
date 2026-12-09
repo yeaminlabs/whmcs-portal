@@ -57,25 +57,7 @@ const act = `/services/${s.id}/action`;
       </div>
     </section>
 
-    <% if (live) { %>
-    <section class="panel claw-terminal">
-      <header>
-        <span class="svc-hgroup"><%= t('svcx.claw.terminal') %><span id="claw-term-badge" class="svc-live-badge" hidden><i aria-hidden="true"></i><%= t('svcx.claw.connected') %></span></span>
-        <span class="svc-row">
-          <button type="button" class="btn ghost btn-sm" id="claw-term-disconnect" hidden><%= t('svcx.claw.disconnect') %></button>
-          <button type="button" class="btn btn-sm" id="claw-term-connect"<%= off %>><%- icon('terminal') %><span><%= t('svcx.claw.connect') %></span></button>
-        </span>
-      </header>
-      <p class="sr-only" id="claw-term-status" aria-live="polite"><%= t('svcx.claw.notConnected') %></p>
-      <div id="claw-term-mount" class="svc-terminal"><p class="claw-term-idle"><%= t('svcx.claw.terminalHint') %></p></div>
-    </section>
-    <script type="application/json" id="claw-live-i18n"><%- JSON.stringify({
-      connecting: t('svcx.claw.connecting'), connected: t('svcx.claw.connected'), notConnected: t('svcx.claw.notConnected'),
-      disconnect: t('svcx.claw.disconnect'), connect: t('svcx.claw.connect'), sessionClosed: t('svcx.claw.sessionClosed'),
-      unavailable: t('svcx.claw.termUnavailable'), error: t('svcx.claw.termError'), offline: t('svcx.claw.offline'),
-    }).replace(/</g, '\\u003c') %></script>
-    <script src="/js/openclaw-live.js" data-service-id="<%= s.id %>" defer></script>
-    <% } %>
+    <%- include('_live-terminal') %>
 
     <% if (hasAction('get_logs')) { %>
     <details class="panel claw-section"<% if (active) { %> data-load="claw-logs-load"<% } %>>

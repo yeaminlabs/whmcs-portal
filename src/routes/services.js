@@ -68,7 +68,7 @@ const MODULE_ACTIONS = {
   ]),
   // Only controls that the WHMCS n8n module executes through the bridge are offered.
   snbd_n8n: new Set([
-    'start', 'restart', 'stop', 'get_disk', 'get_env', 'save_env', 'get_ws_token',
+    'start', 'restart', 'stop', 'get_disk', 'get_env', 'save_env', 'get_logs', 'change_password', 'get_ws_token',
   ]),
 };
 

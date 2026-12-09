@@ -55,6 +55,8 @@ final class Catalog
             'get_disk' => ['label' => 'Disk usage', 'via' => 'n8n', 'requires' => 'handleClientAjax', 'done' => 'Disk usage measured'],
             'get_env' => ['label' => 'View environment', 'via' => 'n8n', 'requires' => 'handleClientAjax', 'done' => 'Environment loaded'],
             'save_env' => ['label' => 'Save environment', 'via' => 'n8n', 'requires' => 'handleClientAjax', 'confirm' => true, 'done' => 'Environment saved'],
+            'get_logs' => ['label' => 'View logs', 'via' => 'n8n', 'requires' => 'handleClientAjax', 'done' => 'Logs loaded'],
+            'change_password' => ['label' => 'Change owner password', 'via' => 'n8n', 'requires' => 'handleClientAjax', 'confirm' => true, 'done' => 'Password changed'],
             'get_ws_token' => ['label' => 'Live session token', 'via' => 'n8n', 'requires' => 'handleClientAjax', 'done' => 'Token issued'],
         ],
         'hermesagent' => [

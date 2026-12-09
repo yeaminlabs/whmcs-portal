@@ -23,6 +23,7 @@ ini_set('display_errors', '1');
 require __DIR__ . '/../modules/addons/snbd_portal_bridge/lib/autoload.php';
 require __DIR__ . '/fakes.php';
 require __DIR__ . '/fakes-openclaw.php';
+require __DIR__ . '/fakes-n8n.php';
 
 const SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 const NOW = 1_800_000_000;
@@ -633,7 +634,7 @@ test('n8n actions need a registered service', function () {
     [, $p] = $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345, 'fn' => 'reset_data']);
     same('confirm_required', errorCode($p), 'reset_data needs confirm');
     [, $p] = $w->send(['op' => 'service.view', 'clientId' => 12, 'serviceId' => 345]);
-    same(11, count($p['data']['actions']), 'all handler actions listed');
+    same(9, count($p['data']['actions']), 'all handler actions listed');
 });
 
 // ---------------------------------------------------------------- units
@@ -684,6 +685,36 @@ test('Guard discards module output and Panels helpers', function () {
     same('deploying', Panels::n8nState('provisioning'), 'n8n provisioning');
     same('error', Panels::n8nState('running (unhealthy)'), 'unhealthy');
     same([[1, 12.35]], Panels::points([[1, '12.345'], ['x', 1]]), 'points');
+});
+
+test('n8n get_ws_token requires ws-proxy config and returns wsUrl', function () {
+    \SnbdN8n\Lib\WsTokenManager::$nextResult = ['success' => true, 'token' => 'n8n-jwt', 'ttl' => 90];
+    $act = function (array $params, array $args) {
+        $w = new World();
+        $w->store->moduleRows['mod_snbd_n8n_services|hosting_id|345'] = ['hosting_id' => 345, 'container_name' => 'n8n_345'];
+        $w->addService(['id' => 345, 'servertype' => 'snbd_n8n'], new FakeHandle('snbd_n8n', ['handleClientAjax' => null], $params));
+        return $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345,
+            'fn' => 'get_ws_token', 'confirm' => false, 'args' => $args])[1];
+    };
+
+    $noUrl = $act([], ['endpoint' => 'stats']);
+    same('module_error', errorCode($noUrl), 'unconfigured ws-proxy is a module error');
+
+    $ok = $act(['configoption11' => 'wss://ws.n8nbysnbd.top/'], ['endpoint' => 'stats']);
+    same(true, $ok['ok'], 'stats token issued');
+    same('wss://ws.n8nbysnbd.top', $ok['data']['data']['wsUrl'], 'wsUrl trailing slash trimmed');
+    same('n8n-jwt', $ok['data']['data']['token'], 'token passed through');
+});
+
+test('n8n get_logs returns log text', function () {
+    \SnbdN8n\Lib\ContainerManager::$nextLogs = ['success' => true, 'logs' => "[INFO] n8n started\n[INFO] worker ready"];
+    $w = new World();
+    $w->store->moduleRows['mod_snbd_n8n_services|hosting_id|345'] = ['hosting_id' => 345, 'container_name' => 'n8n_345'];
+    $w->addService(['id' => 345, 'servertype' => 'snbd_n8n'], new FakeHandle('snbd_n8n', ['handleClientAjax' => null]));
+    [, $p] = $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345,
+        'fn' => 'get_logs', 'confirm' => false, 'args' => []]);
+    same(true, $p['ok'], 'get_logs ok');
+    check(str_contains($p['data']['data']['logs'], '[INFO] n8n started'), 'logs text returned');
 });
 
 // ---------------------------------------------------------------- run

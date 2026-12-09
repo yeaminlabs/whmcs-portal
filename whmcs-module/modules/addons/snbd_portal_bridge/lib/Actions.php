@@ -269,7 +269,27 @@ final class Actions
                     ]];
 
                 case 'get_env':
-                    return ['message' => $def['done'], 'data' => $this->n8nEnv($mgr, $row)];
+                    $envData = $this->n8nEnv($mgr, $row);
+                    // Extract only writable custom vars as a simple key=>value map for the JSON editor.
+                    // The full env shape (readonly/fields/assistant) is intentionally not passed to the client.
+                    $customMap = [];
+                    foreach ((array) ($envData['custom'] ?? []) as $k => $v) {
+                        if (is_string($k)) {
+                            $customMap[$k] = is_array($v) ? (string) ($v['value'] ?? '') : (string) $v;
+                        } elseif (is_array($v) && isset($v['key'])) {
+                            $customMap[(string) $v['key']] = (string) ($v['value'] ?? '');
+                        }
+                    }
+                    return ['message' => $def['done'], 'data' => [
+                        'json' => json_encode($customMap ?: new \stdClass(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+                    ]];
+
+                case 'get_logs':
+                    $lines = max(50, min(500, (int) ($args['lines'] ?? 200)));
+                    $logs = $mgr->getLogs($serviceId, $lines);
+                    return ['message' => $def['done'], 'data' => [
+                        'logs' => is_string($logs) ? $logs : '',
+                    ]];
 
                 case 'get_ws_token':
                     $wsUrl = rtrim((string) ($params['configoption11'] ?? ''), '/');

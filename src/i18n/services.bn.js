@@ -146,6 +146,9 @@ module.exports = {
   'svcx.n8n.changePassword': 'ওনার পাসওয়ার্ড পরিবর্তন করুন',
   'svcx.n8n.newPassword': 'নতুন পাসওয়ার্ড',
   'svcx.n8n.ownerEmail': 'ওনার ইমেইল',
+  'svcx.n8n.settings': 'সেটিংস',
+  'svcx.n8n.envHint': 'এই ইনস্ট্যান্সের কাস্টম এনভায়রনমেন্ট ভ্যারিয়েবল। পরবর্তী রিস্টার্টের পর পরিবর্তন কার্যকর হবে।',
+  'svcx.fn.get_logs': 'লগ',
 
   'svcx.claw.models': 'মডেল ও API কী',
   'svcx.claw.modelsHint': 'আপনি যেসব প্রোভাইডার ব্যবহার করেন তাদের API কী যোগ করুন, তারপর প্রাইমারি মডেল বেছে নিন।',

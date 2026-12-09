@@ -146,6 +146,9 @@ module.exports = {
   'svcx.n8n.changePassword': 'Change owner password',
   'svcx.n8n.newPassword': 'New password',
   'svcx.n8n.ownerEmail': 'Owner email',
+  'svcx.n8n.settings': 'Settings',
+  'svcx.n8n.envHint': 'Custom environment variables for this instance. Changes apply after the next restart.',
+  'svcx.fn.get_logs': 'Logs',
 
   'svcx.claw.models': 'Model & API keys',
   'svcx.claw.modelsHint': 'Add API keys for the providers you use, then pick the primary model.',

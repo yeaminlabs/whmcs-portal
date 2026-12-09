@@ -23,6 +23,8 @@ const ACTIONS = {
     { fn: 'get_disk', label: 'Disk usage', confirm: false, danger: false },
     { fn: 'get_env', label: 'View environment', confirm: false, danger: false },
     { fn: 'save_env', label: 'Save environment', confirm: true, danger: false },
+    { fn: 'get_logs', label: 'View logs', confirm: false, danger: false },
+    { fn: 'change_password', label: 'Change owner password', confirm: true, danger: false },
     { fn: 'get_ws_token', label: 'Live session token', confirm: false, danger: false },
   ],
   puqDockerN8N: [
@@ -187,7 +189,8 @@ const RESULTS = {
   restart: (id) => { state[id] = 'running'; return { message: 'Restart command sent.' }; },
   upgrade: () => ({ message: 'n8n is updating to the latest version.' }),
   get_disk: () => ({ message: 'Disk usage measured.', data: { disk: { usedBytes: 2147483648, sizeBytes: 10737418240, error: null }, planStorageGb: '10' } }),
-  get_env: () => ({ message: 'Environment loaded.', data: { env: { N8N_LOG_LEVEL: 'info' } } }),
+  get_env: () => ({ message: 'Environment loaded.', data: { json: JSON.stringify({ N8N_LOG_LEVEL: 'info' }, null, 2) } }),
+  get_logs: () => ({ message: 'Logs loaded.', data: { logs: LOGS } }),
   save_env: (_id, args) => ({ message: 'Environment saved.', data: { env: args.env } }),
   change_password: () => ({ message: 'Password changed.' }),
   get_ws_token: (_id, args) => ({ message: 'Token issued.', data: { token: `mock-${crypto.randomBytes(12).toString('hex')}`, ttl: 300, endpoint: args.endpoint, wsUrl: 'wss://ws.n8nbysnbd.top' } }),
@@ -208,7 +211,7 @@ const RESULT_BY_FN = {
   stop: 'stop', ClientStop: 'stop', Stop: 'stop', vmShutdown: 'stop', vmStop: 'stop',
   restart: 'restart', ClientRestart: 'restart', Reboot: 'restart', vmReboot: 'restart',
   upgrade: 'upgrade', reset_users: 'reset_users', reset_data: 'reset_data', ClientReinstall: 'reinstall',
-  get_disk: 'get_disk', get_env: 'get_env', save_env: 'save_env', change_password: 'change_password', get_ws_token: 'get_ws_token',
+  get_disk: 'get_disk', get_env: 'get_env', save_env: 'save_env', get_logs: 'get_logs', change_password: 'change_password', get_ws_token: 'get_ws_token',
   healthcheck: 'healthcheck', viewlogs: 'viewlogs', regenpassword: 'regenpassword', downloadbackup: 'downloadbackup',
   redeploy: 'redeploy', killswitch: 'killswitch', VNC: 'console', noVNC: 'console', resetpassword: 'resetpassword',
 };
@@ -279,8 +282,8 @@ async function action({ clientId, serviceId, fn, confirm, args = {} }) {
   if (fn === 'save_env' && (!args.env || typeof args.env !== 'object' || Array.isArray(args.env))) {
     throw bridgeError('bad_request', 'args.env must be an object');
   }
-  if (fn === 'change_password' && module === 'snbd_n8n' && (!args.password || String(args.password).length < 10 || !args.email)) {
-    throw bridgeError('bad_request', 'A valid owner email and password are required');
+  if (fn === 'change_password' && module === 'snbd_n8n' && (!args.password || String(args.password).length < 10)) {
+    throw bridgeError('bad_request', 'Password must be at least 10 characters.');
   }
   if (fn === 'change_password' && module === 'openclaw_n8n' && (!args.password || String(args.password).length < 8)) {
     throw bridgeError('bad_request', 'Password must be at least 8 characters.');
