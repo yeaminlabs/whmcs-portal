@@ -197,7 +197,29 @@
 
   if (cpuEl) openStatsWs();
 
+  // Disk measurement is expensive on the module side; poll independently at a
+  // low frequency, and display unavailable instead of inventing a zero.
+  let diskTimer = null;
+  async function updateDisk() {
+    if (!diskEl || !diskEl.dataset.diskAction || document.hidden) return;
+    try {
+      const body = new URLSearchParams({ fn: 'get_disk', args: '{}' });
+      const response = await fetch(actionUrl, { method: 'POST', headers: { Accept: 'application/json' }, body, credentials: 'same-origin' });
+      const result = await response.json();
+      const disk = result.ok && result.data && result.data.disk;
+      if (!disk || disk.error || typeof disk.usedBytes !== 'number' || !Number.isFinite(disk.usedBytes) || disk.usedBytes < 0) throw new Error('Disk usage unavailable');
+      const bytes = disk.usedBytes;
+      diskEl.textContent = bytes < 1024 ** 3 ? `${(bytes / 1024 ** 2).toFixed(0)} MB` : `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+    } catch (_) { diskEl.textContent = L.offline; }
+  }
+  if (diskEl && diskEl.dataset.diskAction) {
+    updateDisk();
+    diskTimer = setInterval(updateDisk, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateDisk(); });
+  }
+
   window.addEventListener('beforeunload', () => {
+    if (diskTimer) clearInterval(diskTimer);
     if (statsReconnectTm) clearTimeout(statsReconnectTm);
     if (statsWs) statsWs.close();
     if (termWs) termWs.close();

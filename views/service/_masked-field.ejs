@@ -1,0 +1,9 @@
+<div class="claw-secret">
+  <label for="<%= id %>"><%= label %></label>
+  <div class="claw-secret-row">
+    <input type="password" class="mono" id="<%= id %>"<% if (name) { %> name="<%= name %>" minlength="<%= minLength %>" required autocomplete="new-password"<% } else { %> readonly<% } %> value="<%= value %>">
+    <button type="button" class="svc-copy svc-reveal" data-reveal="<%= id %>" aria-label="<%= t('svcx.show') %>" aria-pressed="false"><%- icon('eye') %></button>
+    <button type="button" class="svc-copy" data-copy-input="<%= id %>" aria-label="<%= t('svcx.copyValue', { value: label }) %>" hidden><%- icon('copy') %></button>
+  </div>
+  <% if (hint) { %><p class="hint"><%= hint %></p><% } %>
+</div>

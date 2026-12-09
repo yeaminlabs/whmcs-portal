@@ -30,22 +30,7 @@ const act = `/services/${s.id}/action`;
           <% if (p.version) { %><span class="claw-version"><%= t('svcx.n8n.version') %> <b><%= p.version %></b></span><% } %>
         </div>
 
-        <dl class="claw-usage">
-          <div>
-            <dt><%= t('svcx.cpu') %></dt>
-            <dd><% if (liveStats) { %><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b><% } %><small><%= res.cpu != null ? (liveStats ? t('svcx.claw.ofLimit', { limit: t('svcx.cores', { n: res.cpu }) }) : t('svcx.cores', { n: res.cpu })) : '' %></small></dd>
-          </div>
-          <div>
-            <dt><%= t('svcx.ram') %></dt>
-            <dd><% if (liveStats) { %><b id="claw-stat-ram">—</b><% } %><small><%= res.ram ? (liveStats ? t('svcx.claw.ofLimit', { limit: res.ram }) : res.ram) : '' %></small></dd>
-          </div>
-          <% if (res.disk) { %>
-          <div>
-            <dt><%= t('svcx.storage') %></dt>
-            <dd><b><%= res.disk %></b><small><%= t('svcx.claw.allocated') %></small></dd>
-          </div>
-          <% } %>
-        </dl>
+        <%- include('_usage') %>
 
         <% if (controls.length) { %>
         <div class="claw-power">
@@ -60,22 +45,17 @@ const act = `/services/${s.id}/action`;
     <%- include('_live-terminal') %>
 
     <% if (hasAction('get_logs')) { %>
-    <details class="panel claw-section"<% if (active) { %> data-load="claw-logs-load"<% } %>>
-      <summary><span><%= t('svcx.claw.logs') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.logs'), load: (active) ? 'claw-logs-load' : null }) %>
         <div class="claw-subhead">
           <span><%= t('svcx.claw.recent') %></span>
           <form method="post" action="<%= act %>" class="svc-act" id="claw-logs-load" data-label="<%= t('svcx.claw.logs') %>" data-args="{}" data-out="claw-logs-out" data-quiet="1"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
         </div>
         <div id="claw-logs-out" class="claw-out" aria-live="polite"></div>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (hasAction('save_api_key') || hasAction('update_model') || hasAction('get_models')) { %>
-    <details class="panel claw-section"<% if (active && hasAction('get_models')) { %> data-load="claw-models-load"<% } %>>
-      <summary><span><%= t('svcx.claw.models') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.models'), load: (active && hasAction('get_models')) ? 'claw-models-load' : null }) %>
         <p class="hint"><%= t('svcx.claw.modelsHint') %></p>
         <% if (hasAction('save_api_key')) { %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.saveKey') %>" data-out="claw-models-msg">
@@ -112,14 +92,11 @@ const act = `/services/${s.id}/action`;
         </div>
         <div id="claw-models-out" class="claw-out" aria-live="polite"></div>
         <% } %>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (hasAction('get_env_vars') || hasAction('set_env_var')) { %>
-    <details class="panel claw-section"<% if (active && hasAction('get_env_vars')) { %> data-load="claw-env-load"<% } %>>
-      <summary><span><%= t('svcx.claw.envFile') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.envFile'), load: (active && hasAction('get_env_vars')) ? 'claw-env-load' : null }) %>
         <p class="hint"><%= t('svcx.claw.envHint') %></p>
         <% if (hasAction('get_env_vars')) { %>
         <div class="claw-subhead">
@@ -143,14 +120,11 @@ const act = `/services/${s.id}/action`;
           <button type="submit"<%= off %>><span><%= t('svcx.claw.deleteVar') %></span></button>
         </form>
         <% } %>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (hasAction('get_json') || hasAction('save_json') || hasAction('reset_json')) { %>
-    <details class="panel claw-section"<% if (active && hasAction('get_json')) { %> data-load="claw-config-load"<% } %>>
-      <summary><span><%= t('svcx.claw.config') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.config'), load: (active && hasAction('get_json')) ? 'claw-config-load' : null }) %>
         <p class="hint"><%= t('svcx.claw.configHint') %></p>
         <% if (hasAction('get_json')) { %>
         <form method="post" action="<%= act %>" class="svc-act" id="claw-config-load" data-label="<%= t('svcx.claw.config') %>" data-args="{}" data-out="claw-config-out" data-quiet="1" data-fill="claw-config-json" hidden><input type="hidden" name="fn" value="get_json"><button type="submit"<%= off %>><span><%= t('svcx.claw.reload') %></span></button></form>
@@ -167,24 +141,13 @@ const act = `/services/${s.id}/action`;
         <% if (hasAction('reset_json')) { %>
         <form method="post" action="<%= act %>" class="svc-act claw-reset" data-label="<%= t('svcx.claw.resetConfig') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}" data-out="claw-config-out" data-fill="claw-config-json"><input type="hidden" name="fn" value="reset_json"><button type="submit" class="btn ghost danger btn-sm"<%= off %>><span><%= t('svcx.claw.resetConfig') %></span></button></form>
         <% } %>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (hasAction('change_password') || hasAction('update_gateway_token')) { %>
-    <details class="panel claw-section">
-      <summary><span><%= t('svcx.claw.settings') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.settings'), load: null }) %>
         <% if (p.gatewayToken) { %>
-        <div class="claw-secret">
-          <label for="claw-gateway-token"><%= t('svcx.claw.gatewayToken') %></label>
-          <div class="claw-secret-row">
-            <input type="password" class="mono" id="claw-gateway-token" readonly value="<%= p.gatewayToken %>">
-            <button type="button" class="svc-copy svc-reveal" data-reveal="claw-gateway-token" aria-label="<%= t('svcx.show') %>" aria-pressed="false"><%- icon('eye') %></button>
-            <button type="button" class="svc-copy" data-copy="<%= p.gatewayToken %>" aria-label="<%= t('svcx.copyValue', { value: t('svcx.claw.gatewayToken') }) %>" hidden><%- icon('copy') %></button>
-          </div>
-          <p class="hint"><%= t('svcx.claw.gatewayTokenHint') %></p>
-        </div>
+        <%- include('_masked-field', { id: 'claw-gateway-token', label: t('svcx.claw.gatewayToken'), value: p.gatewayToken, name: null, hint: t('svcx.claw.gatewayTokenHint'), minLength: null }) %>
         <% } %>
         <% if (hasAction('change_password')) { %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.claw.changePassword') %>" data-confirm="1" data-out="claw-settings-out">
@@ -197,8 +160,7 @@ const act = `/services/${s.id}/action`;
         <form method="post" action="<%= act %>" class="svc-act claw-reset" data-label="<%= t('svcx.claw.regenToken') %>" data-confirm="1" data-danger="1" data-typed="<%= confirmText %>" data-args="{}" data-out="claw-settings-out"><input type="hidden" name="fn" value="update_gateway_token"><button type="submit" class="btn ghost danger btn-sm"<%= off %>><%- icon('key') %><span><%= t('svcx.claw.regenToken') %></span></button></form>
         <% } %>
         <div id="claw-settings-out" class="claw-out" aria-live="polite"></div>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
   </div>
 

@@ -46,14 +46,15 @@
     b.addEventListener('click', async () => {
       const label = b.querySelector('span');
       try {
-        await navigator.clipboard.writeText(b.dataset.copy);
+        const input = b.dataset.copyInput && document.getElementById(b.dataset.copyInput);
+        await navigator.clipboard.writeText(input ? input.value : b.dataset.copy);
         if (label) { const was = label.textContent; label.textContent = L.copied; setTimeout(() => { label.textContent = was; }, 1500); }
         b.classList.add('is-done');
         setTimeout(() => b.classList.remove('is-done'), 1500);
       } catch (e) { /* clipboard blocked: the value stays selectable */ }
     });
   }
-  document.querySelectorAll('[data-copy]').forEach(bindCopy);
+  document.querySelectorAll('[data-copy], [data-copy-input]').forEach(bindCopy);
 
   document.querySelectorAll('[data-reveal]').forEach((b) => {
     const input = document.getElementById(b.dataset.reveal);
@@ -273,7 +274,7 @@
   }
 
   async function run(form, confirmed) {
-    const btn = form.querySelector('button');
+    const btn = form.querySelector('button[type="submit"], button:not([type])');
     const span = btn.querySelector('span');
     const was = span ? span.textContent : '';
     let win = null;

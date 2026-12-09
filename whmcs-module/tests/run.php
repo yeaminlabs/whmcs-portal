@@ -632,7 +632,7 @@ test('n8n actions need a registered service', function () {
     [, $p] = $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345, 'fn' => 'start']);
     same('module_error', errorCode($p), 'unregistered');
     [, $p] = $w->send(['op' => 'service.action', 'clientId' => 12, 'serviceId' => 345, 'fn' => 'reset_data']);
-    same('confirm_required', errorCode($p), 'reset_data needs confirm');
+    same('not_allowed', errorCode($p), 'removed reset_data action is not allowed');
     [, $p] = $w->send(['op' => 'service.view', 'clientId' => 12, 'serviceId' => 345]);
     same(9, count($p['data']['actions']), 'all handler actions listed');
 });

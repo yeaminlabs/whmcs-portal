@@ -1,0 +1,16 @@
+        <dl class="claw-usage">
+          <div>
+            <dt><%= t('svcx.cpu') %></dt>
+            <dd><% if (liveStats) { %><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b><% } %><small><%= res.cpu != null ? (liveStats ? t('svcx.claw.ofLimit', { limit: t('svcx.cores', { n: res.cpu }) }) : t('svcx.cores', { n: res.cpu })) : '' %></small></dd>
+          </div>
+          <div>
+            <dt><%= t('svcx.ram') %></dt>
+            <dd><% if (liveStats) { %><b id="claw-stat-ram">—</b><% } %><small><%= res.ram ? (liveStats ? t('svcx.claw.ofLimit', { limit: res.ram }) : res.ram) : '' %></small></dd>
+          </div>
+          <% if (res.disk || (active && live && hasAction('get_disk'))) { %>
+          <div>
+            <dt><%= t('svcx.storage') %></dt>
+            <dd><% if (active && live && hasAction('get_disk')) { %><b id="claw-stat-disk" data-disk-action="1">—</b><small><%= res.disk ? t('svcx.claw.ofLimit', { limit: res.disk }) : '' %></small><% } else { %><b><%= res.disk || '—' %></b><small><%= t('svcx.claw.allocated') %></small><% } %></dd>
+          </div>
+          <% } %>
+        </dl>

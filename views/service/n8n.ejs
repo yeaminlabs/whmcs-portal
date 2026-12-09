@@ -30,22 +30,7 @@ const act = `/services/${s.id}/action`;
           <% if (p.version) { %><span class="claw-version"><%= t('svcx.n8n.version') %> <b><%= p.version %></b></span><% } %>
         </div>
 
-        <dl class="claw-usage">
-          <div>
-            <dt><%= t('svcx.cpu') %></dt>
-            <dd><% if (liveStats) { %><b id="claw-stat-cpu" data-limit="<%= res.cpu || 1 %>">—</b><% } %><small><%= res.cpu != null ? (liveStats ? t('svcx.claw.ofLimit', { limit: t('svcx.cores', { n: res.cpu }) }) : t('svcx.cores', { n: res.cpu })) : '' %></small></dd>
-          </div>
-          <div>
-            <dt><%= t('svcx.ram') %></dt>
-            <dd><% if (liveStats) { %><b id="claw-stat-ram">—</b><% } %><small><%= res.ram ? (liveStats ? t('svcx.claw.ofLimit', { limit: res.ram }) : res.ram) : '' %></small></dd>
-          </div>
-          <% if (res.disk) { %>
-          <div>
-            <dt><%= t('svcx.storage') %></dt>
-            <dd><b><%= res.disk %></b><small><%= t('svcx.claw.allocated') %></small></dd>
-          </div>
-          <% } %>
-        </dl>
+        <%- include('_usage') %>
 
         <% if (controls.length) { %>
         <div class="claw-power">
@@ -60,22 +45,17 @@ const act = `/services/${s.id}/action`;
     <%- include('_live-terminal') %>
 
     <% if (hasAction('get_logs')) { %>
-    <details class="panel claw-section"<% if (active) { %> data-load="n8n-logs-load"<% } %>>
-      <summary><span><%= t('svcx.claw.logs') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.logs'), load: (active) ? 'n8n-logs-load' : null }) %>
         <div class="claw-subhead">
           <span><%= t('svcx.claw.recent') %></span>
           <form method="post" action="<%= act %>" class="svc-act" id="n8n-logs-load" data-label="<%= t('svcx.claw.logs') %>" data-args="{}" data-out="n8n-logs-out" data-quiet="1"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
         </div>
         <div id="n8n-logs-out" class="claw-out" aria-live="polite"></div>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (hasAction('get_env') || hasAction('save_env')) { %>
-    <details class="panel claw-section"<% if (active && hasAction('get_env')) { %> data-load="n8n-env-load"<% } %>>
-      <summary><span><%= t('svcx.claw.envFile') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.claw.envFile'), load: (active && hasAction('get_env')) ? 'n8n-env-load' : null }) %>
         <p class="hint"><%= t('svcx.n8n.envHint') %></p>
         <% if (hasAction('get_env')) { %>
         <div class="claw-subhead">
@@ -91,22 +71,18 @@ const act = `/services/${s.id}/action`;
           <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.saveEnvironment') %></span></button>
         </form>
         <% } %>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (hasAction('change_password')) { %>
-    <details class="panel claw-section">
-      <summary><span><%= t('svcx.n8n.settings') %></span><%- icon('chev') %></summary>
-      <div class="svc-body">
+    <%- include('_section-open', { title: t('svcx.n8n.settings'), load: null }) %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.n8n.changePassword') %>" data-confirm="1" data-out="n8n-settings-out">
           <input type="hidden" name="fn" value="change_password">
-          <label><%= t('svcx.n8n.newPassword') %><input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+          <%- include('_masked-field', { id: 'n8n-new-password', label: t('svcx.n8n.newPassword'), value: '', name: 'password', hint: '', minLength: 10 }) %>
           <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.changePassword') %></span></button>
         </form>
         <div id="n8n-settings-out" class="claw-out" aria-live="polite"></div>
-      </div>
-    </details>
+    <%- include('_section-close') %>
     <% } %>
 
     <% if (n8nUpdate) { %>

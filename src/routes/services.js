@@ -95,8 +95,8 @@ function resultData(data) {
   if (typeof d.logs === 'string') out.logs = d.logs.split('\n').slice(-200).join('\n');
   if (d.file && httpUrl(d.file.url)) out.file = { name: cleanStr(String(d.file.name || 'download'), 200) || 'download', url: d.file.url };
   if (d.disk && typeof d.disk === 'object') out.disk = {
-    usedBytes: Number.isFinite(Number(d.disk.usedBytes)) ? Number(d.disk.usedBytes) : null,
-    sizeBytes: Number.isFinite(Number(d.disk.sizeBytes)) ? Number(d.disk.sizeBytes) : null,
+    usedBytes: d.disk.usedBytes != null && Number.isFinite(Number(d.disk.usedBytes)) ? Number(d.disk.usedBytes) : null,
+    sizeBytes: d.disk.sizeBytes != null && Number.isFinite(Number(d.disk.sizeBytes)) ? Number(d.disk.sizeBytes) : null,
     error: cleanStr(String(d.disk.error || ''), 300) || null,
   };
   if (d.planStorageGb != null) out.planStorageGb = cleanStr(String(d.planStorageGb), 40);
