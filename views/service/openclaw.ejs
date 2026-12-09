@@ -30,7 +30,7 @@ const act = `/services/${s.id}/action`;
           <% if (p.version) { %><span class="claw-version"><%= t('svcx.n8n.version') %> <b><%= p.version %></b></span><% } %>
         </div>
 
-        <%- include('_usage') %>
+        <%- include('_usage', { liveStats, res, hasAction, active, live }) %>
 
         <% if (controls.length) { %>
         <div class="claw-power">
@@ -42,7 +42,7 @@ const act = `/services/${s.id}/action`;
       </div>
     </section>
 
-    <%- include('_live-terminal') %>
+    <%- include('_live-terminal', { live, off, s }) %>
 
     <% if (hasAction('get_logs')) { %>
     <%- include('_section-open', { title: t('svcx.claw.logs'), load: (active) ? 'claw-logs-load' : null }) %>
