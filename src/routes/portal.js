@@ -3,6 +3,7 @@
 const express = require('express');
 const axios = require('axios');
 const https = require('https');
+const crypto = require('crypto');
 const whmcs = require('../lib/whmcs');
 const config = require('../config');
 const { requireLogin } = require('../middleware/auth');
@@ -119,11 +120,25 @@ router.post('/auth/google', async (req, res) => {
 
     // Look up client in WHMCS by email
     const data = await whmcs.call('GetClientsDetails', { email });
-    if (data.result !== 'success') {
-      return res.status(404).json({ error: `No SNBD HOST account uses ${email}. Sign in with your email and password, or create an account first.` });
+    let client = data.client || {};
+    let clientId = client.id || client.clientid || client.userid;
+    if (data.result !== 'success' || !clientId) {
+      if (req.body.intent !== 'signup') {
+        return res.status(404).json({ error: 'No account found. Please create an account first.' });
+      }
+      const firstname = cleanStr(payload.given_name || payload.name || 'Google', 100);
+      const lastname = cleanStr(payload.family_name || 'User', 100);
+      const created = await whmcs.call('AddClient', {
+        firstname, lastname, email, password2: crypto.randomBytes(32).toString('hex'),
+        address1: 'NA', city: 'NA', state: 'NA', postcode: '0000', country: 'US', phonenumber: '000',
+        ...(req.displayCurrency ? { currency: String(req.displayCurrency.id) } : {}),
+      });
+      if (created.result !== 'success' || !Number(created.clientid)) {
+        return res.status(422).json({ error: 'Could not create your account. Please try again or sign in.' });
+      }
+      clientId = Number(created.clientid);
+      client = { firstname, lastname, email };
     }
-    const client = data.client || {};
-    const clientId = client.id || client.clientid || client.userid;
     if (!clientId) throw new Error('WHMCS did not return a client id.');
 
     let challenge = false;

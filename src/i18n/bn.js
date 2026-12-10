@@ -780,6 +780,7 @@ module.exports = {
   'auth.loginSub': 'যেখানে থেমেছিলেন, সেখান থেকেই শুরু করুন।',
   'auth.show': 'দেখান',
   'auth.hide': 'লুকান',
+  'auth.useEmail': 'ইমেইল দিয়ে চালিয়ে যান',
   'auth.orWord': 'অথবা',
   'auth.noAccount': 'অ্যাকাউন্ট নেই?',
   'auth.signUp': 'সাইন আপ',

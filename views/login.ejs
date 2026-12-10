@@ -29,7 +29,8 @@ const pwHide = t('auth.hidePassword');
          data-width="336"></div>
     <p class="google-error alert err" id="google-error" role="alert" hidden></p>
   </div>
-  <p class="login-or" aria-hidden="true"><%= t('auth.orWord') %></p>
+  <details class="auth-email-option"<% if (error) { %> open<% } %>>
+  <summary><%= t('auth.useEmail') %></summary>
   <form method="post" action="/login" class="login-form" id="login-form" aria-label="Log in">
     <input type="hidden" name="next" value="<%= next || '' %>">
     <div class="lf-field">
@@ -47,6 +48,7 @@ const pwHide = t('auth.hidePassword');
     </div>
     <button type="submit" class="login-submit"><span><%= t('auth.loginBtn') %></span><svg class="ls-arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
+  </details>
   <p class="login-alt"><%= t('auth.noAccount') %> <a href="/register"><%= t('auth.signUp') %></a></p>
 </div>
 <script>

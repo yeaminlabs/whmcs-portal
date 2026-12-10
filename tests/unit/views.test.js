@@ -43,7 +43,7 @@ const t = (k, v) => {
 };
 
 const baseLocals = {
-  t, T: (s) => s, lang: 'en',
+  t, T: (s) => s, lang: 'en', googleClientId: 'test-client',
   langs: [{ code: 'en', label: 'English', short: 'EN' }, { code: 'bn', label: 'বাংলা', short: 'বাং' }],
   ti: 'Forgot password', title: 'Forgot password',
   session: { clientId: 1, clientName: 'Demo User', clientEmail: 'demo@example.com', clientPicture: null, twoFactor: false },

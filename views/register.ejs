@@ -2,6 +2,13 @@
 <h1><%= t('reg.title') %></h1>
 <p class="sub auth-sub"><%= t('reg.sub') %></p>
 <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
+<div class="google-wrap" id="google-wrap">
+  <div id="g_id_onload" data-client_id="<%= googleClientId %>" data-context="signup" data-ux_mode="popup" data-callback="handleGoogleCredential" data-auto_prompt="false" data-itp_support="true"></div>
+  <div class="g_id_signin" id="g-button" data-type="standard" data-shape="rectangular" data-theme="outline" data-text="continue_with" data-locale="<%= lang %>" data-size="large" data-logo_alignment="center" data-width="336"></div>
+  <p class="google-error alert err" id="google-error" role="alert" hidden></p>
+</div>
+<details class="auth-email-option"<% if (error) { %> open<% } %>>
+<summary><%= t('auth.useEmail') %></summary>
 <form method="post" action="/register" class="card auth-card">
   <input type="hidden" name="next" value="<%= next || '' %>">
   <div class="field-row">
@@ -14,9 +21,18 @@
       <button type="button" class="af-eye" id="pwToggle" aria-label="<%= t('auth.showPassword') %>" aria-pressed="false"><%- icon('eye') %></button></span>
   </label>
   <button type="submit" class="auth-submit"><span><%= t('auth.create') %></span><%- icon('arrow') %></button>
-  <p class="auth-alt"><%= t('reg.have') %> <a href="/login"><%= t('auth.login') %></a></p>
 </form>
+</details>
+<p class="auth-alt"><%= t('reg.have') %> <a href="/login"><%= t('auth.login') %></a></p>
 <script>
+(function(){var g=document.getElementById('g-button'),c=document.querySelector('.auth');if(g&&c)g.setAttribute('data-width',String(Math.floor(Math.min(400,Math.max(200,c.clientWidth)))));})();
+function showGoogleError(msg){var el=document.getElementById('google-error');if(el){el.textContent=msg;el.hidden=false}}
+function handleGoogleCredential(response){
+  fetch('/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:response.credential,intent:'signup',next:(document.querySelector('input[name="next"]')||{}).value||''})})
+    .then(async function(r){var data=await r.json().catch(function(){return {}});if(r.ok&&data.ok){location.href=data.redirect||'/';return}showGoogleError(data.error||<%- JSON.stringify(t('auth.googleFail')) %>);})
+    .catch(function(){showGoogleError(<%- JSON.stringify(t('auth.googleNet')) %>)});
+}
 (function(){var t=document.getElementById('pwToggle'),p=document.getElementById('pw');if(t&&p)t.addEventListener('click',function(){var show=p.type==='password';p.type=show?'text':'password';t.setAttribute('aria-pressed',String(show));t.setAttribute('aria-label',show?<%- JSON.stringify(t('auth.hidePassword')) %>:<%- JSON.stringify(t('auth.showPassword')) %>)})})();
 </script>
+<script src="https://accounts.google.com/gsi/client?hl=<%= lang %>" async defer onerror="showGoogleError(<%= JSON.stringify(t('auth.googleLoad')) %>)"></script>
 <%- include('_foot', { referenceAuth: true }) %>

@@ -763,6 +763,7 @@ module.exports = {
   'auth.loginSub': 'Pick up where you left off, and keep going.',
   'auth.show': 'Show',
   'auth.hide': 'Hide',
+  'auth.useEmail': 'Continue with email',
   'auth.orWord': 'or',
   'auth.noAccount': 'Don’t have an account?',
   'auth.signUp': 'Sign up',

@@ -66,3 +66,11 @@
  .auth-reference .auth-prefs{top:8px;right:8px}
  .auth-reference .auth{padding:18px 12px 24px}
 }
+
+.auth-reference .auth-email-option{margin-top:16px}
+.auth-reference .auth-email-option summary{list-style:none;cursor:pointer;text-align:center;padding:12px;border:1px solid #e1e7e7;border-radius:6px;color:#506165;font-size:13px;font-weight:600}
+.auth-reference .auth-email-option summary::-webkit-details-marker{display:none}
+.auth-reference .auth-email-option summary:hover{border-color:#be3045;color:#a1263a}
+.auth-reference .auth-email-option summary:focus-visible{outline:2px solid #be3045;outline-offset:2px}
+.auth-reference .auth-email-option[open] summary{margin-bottom:16px}
+.auth-reference .google-error{width:100%;margin:8px 0 0}
