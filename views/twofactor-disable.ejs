@@ -14,6 +14,7 @@
 <div class="tf-grid">
   <section class="sc-card tf-card">
     <form method="post" action="/security/2fa/disable" class="tf-form" novalidate>
+<%- include("_csrf") %>
       <label class="af-field"><span class="af-label"><%= t('tf.removeCodeLabel') %></span>
         <span class="af"><%- icon('key') %><input type="text" name="code" autocomplete="one-time-code" required maxlength="20" autofocus></span>
       </label>

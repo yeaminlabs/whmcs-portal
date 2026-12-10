@@ -7,6 +7,7 @@
   <div class="domain-hero-content">
     <h1 id="domain-title"><%= t('do.title') %></h1><p><%= t('do.sub') %></p>
     <form method="post" action="/order/domain/check" class="do-search domain-search">
+<%- include("_csrf") %>
       <label for="do-q" class="sr-only"><%= t('col.domain') %></label>
       <span class="domain-search-icon" aria-hidden="true"><%- icon('search') %></span>
       <input id="do-q" name="domain" value="<%= query %>" placeholder="mybusiness.com" autocomplete="off" autocapitalize="off" spellcheck="false" required>
@@ -26,6 +27,7 @@
   </div>
   <% if (result.available) { %>
   <form method="post" action="/order/domain" class="pad-form do-form">
+<%- include("_csrf") %>
     <input type="hidden" name="domain" value="<%= result.domain %>">
     <div class="field-row">
       <label><%= t('do.period') %><select name="regperiod"><% [1, 2, 3, 5].forEach(y => { %><option value="<%= y %>"><%= t(y === 1 ? 'do.yearOne' : 'do.yearMany', { n: y }) %></option><% }) %></select></label>

@@ -20,7 +20,8 @@ const isClosed = ticket.status === 'Closed';
       <span class="tk-chip tk-chip-staff"><%- icon('headset') %><%= staffCount %> <%= t('tix.operatorReplies') %></span>
     </div>
   </div>
-  <% if (!isClosed) { %><form method="post" action="/tickets/<%= ticket.ticketid %>/close" class="tk-close"><button type="submit" class="btn ghost"><%= t('tix.close') %></button></form><% } %>
+  <% if (!isClosed) { %><form method="post" action="/tickets/<%= ticket.ticketid %>
+<%- include("_csrf") %>/close" class="tk-close"><button type="submit" class="btn ghost"><%= t('tix.close') %></button></form><% } %>
 </header>
 
 <ol class="tk-thread" aria-label="<%= t('tix.conversation') %>">
@@ -40,7 +41,8 @@ const isClosed = ticket.status === 'Closed';
 </ol>
 
 <% if (!isClosed) { %>
-<form method="post" action="/tickets/<%= ticket.ticketid %>/reply" class="tk-reply">
+<form method="post" action="/tickets/<%= ticket.ticketid %>
+<%- include("_csrf") %>/reply" class="tk-reply">
   <label for="tkReply"><%= t('tix.reply') %></label>
   <textarea id="tkReply" name="message" required rows="4" placeholder="<%= t('tix.replyPlaceholder') %>"></textarea>
   <div class="tk-reply-foot">

@@ -7,6 +7,7 @@
     <div><h2 id="uptime-add-title"><%= t('up.addTitle') %></h2><p><%= t('up.note') %></p></div>
   </div>
   <form method="post" action="/uptime/add" class="uptime-form">
+<%- include("_csrf") %>
     <label><span class="uptime-label"><%= t('up.name') %></span><input name="name" required placeholder="My site"></label>
     <label class="uptime-url-field"><span class="uptime-label"><%= t('up.url') %></span><input name="url" required placeholder="https://example.com"></label>
     <label><span class="uptime-label"><%= t('up.interval') %></span>
@@ -35,8 +36,10 @@
         <% if (m.last_error) { %><li class="uptime-error"><span><%= m.last_error %></span></li><% } %>
       </ul>
       <div class="uptime-actions">
-        <form method="post" action="/uptime/<%= m.id %>/check"><button type="submit" class="btn ghost"><%- icon('refresh') %><%= t('up.checkNow') %></button></form>
-        <form method="post" action="/uptime/<%= m.id %>/delete" onsubmit="return confirm('<%= t('up.confirmDelete') %>')"><button type="submit" class="btn ghost uptime-delete"><%= t('up.delete') %></button></form>
+        <form method="post" action="/uptime/<%= m.id %>
+<%- include("_csrf") %>/check"><button type="submit" class="btn ghost"><%- icon('refresh') %><%= t('up.checkNow') %></button></form>
+        <form method="post" action="/uptime/<%= m.id %>
+<%- include("_csrf") %>/delete" onsubmit="return confirm('<%= t('up.confirmDelete') %>')"><button type="submit" class="btn ghost uptime-delete"><%= t('up.delete') %></button></form>
       </div>
     </article>
     <% }) %>

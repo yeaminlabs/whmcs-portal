@@ -23,6 +23,7 @@
     <code class="tf-key"><%= secret %></code>
 
     <form method="post" action="/security/2fa/setup" class="tf-form" novalidate>
+<%- include("_csrf") %>
       <label class="af-field"><span class="af-label"><%= t('tf.codeLabel') %></span>
         <span class="af"><%- icon('key') %><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></span>
       </label>

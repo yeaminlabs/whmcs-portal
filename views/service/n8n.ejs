@@ -48,7 +48,8 @@ const act = `/services/${s.id}/action`;
     <%- include('_section-open', { title: t('svcx.claw.logs'), load: (active) ? 'n8n-logs-load' : null }) %>
         <div class="claw-subhead">
           <span><%= t('svcx.claw.recent') %></span>
-          <form method="post" action="<%= act %>" class="svc-act" id="n8n-logs-load" data-label="<%= t('svcx.claw.logs') %>" data-args="{}" data-out="n8n-logs-out" data-quiet="1"><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+          <form method="post" action="<%= act %>" class="svc-act" id="n8n-logs-load" data-label="<%= t('svcx.claw.logs') %>" data-args="{}" data-out="n8n-logs-out" data-quiet="1">
+<%- include("../_csrf") %><input type="hidden" name="fn" value="get_logs"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
         </div>
         <div id="n8n-logs-out" class="claw-out" aria-live="polite"></div>
     <%- include('_section-close') %>
@@ -60,12 +61,14 @@ const act = `/services/${s.id}/action`;
         <% if (hasAction('get_env')) { %>
         <div class="claw-subhead">
           <span><%= t('svcx.claw.variables') %></span>
-          <form method="post" action="<%= act %>" class="svc-act" id="n8n-env-load" data-label="<%= t('svcx.claw.envFile') %>" data-args="{}" data-out="n8n-env-out" data-quiet="1" data-fill="n8n-env-textarea"><input type="hidden" name="fn" value="get_env"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
+          <form method="post" action="<%= act %>" class="svc-act" id="n8n-env-load" data-label="<%= t('svcx.claw.envFile') %>" data-args="{}" data-out="n8n-env-out" data-quiet="1" data-fill="n8n-env-textarea">
+<%- include("../_csrf") %><input type="hidden" name="fn" value="get_env"><button type="submit" class="btn ghost btn-sm"<%= off %>><%- icon('refresh') %><span><%= t('svcx.claw.reload') %></span></button></form>
         </div>
         <div id="n8n-env-out" class="claw-out" aria-live="polite"></div>
         <% } %>
         <% if (hasAction('save_env')) { %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.n8n.saveEnvironment') %>" data-confirm="1" data-out="n8n-env-out">
+<%- include("../_csrf") %>
           <input type="hidden" name="fn" value="save_env">
           <textarea name="env" id="n8n-env-textarea" rows="6" spellcheck="false" placeholder='{"N8N_LOG_LEVEL":"info"}' required></textarea>
           <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.saveEnvironment') %></span></button>
@@ -77,6 +80,7 @@ const act = `/services/${s.id}/action`;
     <% if (hasAction('change_password')) { %>
     <%- include('_section-open', { title: t('svcx.n8n.settings'), load: null }) %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.n8n.changePassword') %>" data-confirm="1" data-out="n8n-settings-out">
+<%- include("../_csrf") %>
           <input type="hidden" name="fn" value="change_password">
           <%- include('_masked-field', { id: 'n8n-new-password', label: t('svcx.n8n.newPassword'), value: '', name: 'password', hint: '', minLength: 10 }) %>
           <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.changePassword') %></span></button>

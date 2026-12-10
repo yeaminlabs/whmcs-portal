@@ -20,6 +20,7 @@
       <div class="ct-intro-note"><%- icon('shield') %><span><%= t('ct.safetyNote') %></span></div>
     </aside>
     <form method="post" action="/contact" class="ct-form">
+<%- include("_csrf") %>
       <div class="ct-form-heading"><h2 id="ct-form-title"><%= t('ct.formTitle') %></h2><p><%= t('ct.formNote') %></p></div>
       <div class="ct-fields">
         <label for="ct-name"><%= t('con.name') %><input id="ct-name" name="name" autocomplete="name" required maxlength="100" value="<%= session.clientName || '' %>"></label>
