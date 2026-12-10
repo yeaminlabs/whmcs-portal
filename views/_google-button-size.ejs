@@ -1,0 +1,6 @@
+// Google renders at the requested pixel width; measure the actual button slot.
+(function () {
+  var button = document.getElementById('g-button');
+  var slot = document.getElementById('google-wrap');
+  if (button && slot) button.setAttribute('data-width', String(Math.max(200, Math.min(400, Math.floor(slot.clientWidth)))));
+})();

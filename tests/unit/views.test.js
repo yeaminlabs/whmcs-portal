@@ -126,6 +126,13 @@ describe('new views compile and render', () => {
     expect(html).toContain('action=\"/register\"');
   });
 
+  test.each(['login.ejs', 'register.ejs'])('%s places Google before the email option', async (file) => {
+    const html = await render(file, { ...baseLocals, session: {}, next: '', error: null });
+    expect(html.indexOf('id="google-wrap"')).toBeLessThan(html.indexOf('class="auth-email-option"'));
+    expect(html).toContain('class="login-or"');
+    expect(html).toContain('Math.floor(slot.clientWidth)');
+  });
+
   test('no video on any auth screen', async () => {
     const html = await render('forgot-password.ejs', { ...baseLocals, session: {} });
     expect(html).toContain('class="authwrap"');

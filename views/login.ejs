@@ -29,6 +29,7 @@ const pwHide = t('auth.hidePassword');
          data-width="336"></div>
     <p class="google-error alert err" id="google-error" role="alert" hidden></p>
   </div>
+  <p class="login-or" aria-hidden="true"><%= t('auth.orWord') %></p>
   <details class="auth-email-option"<% if (error) { %> open<% } %>>
   <summary><%= t('auth.useEmail') %></summary>
   <form method="post" action="/login" class="login-form" id="login-form" aria-label="Log in">
@@ -52,10 +53,7 @@ const pwHide = t('auth.hidePassword');
   <p class="login-alt"><%= t('auth.noAccount') %> <a href="/register"><%= t('auth.signUp') %></a></p>
 </div>
 <script>
-(function(){
-  var g=document.getElementById('g-button'),c=document.querySelector('.login-card');
-  if(g&&c){var w=Math.floor(Math.min(400,Math.max(200,c.clientWidth)));g.setAttribute('data-width',String(w))}
-})();
+<%- include('_google-button-size') %>
 (function(){
   var t=document.getElementById('pwToggle'),p=document.getElementById('pw');
   if(t&&p)t.addEventListener('click',function(){

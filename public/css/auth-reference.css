@@ -23,7 +23,9 @@
 .auth-reference .login-head h1,.auth-reference .auth > h1{margin:0 0 7px;color:#10252a;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;font-size:22px;font-weight:650;letter-spacing:-.02em}
 .auth-reference .login-sub,.auth-reference .auth-sub{color:#687578;font-size:13px}
 .auth-reference .auth > h1 + .auth-sub{margin-bottom:24px}
-.auth-reference .google-wrap{min-height:40px;border-radius:6px}
+.auth-reference .google-wrap{width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);min-height:40px;padding:0;border-radius:6px}
+.auth-reference .google-wrap .g_id_signin{min-width:0}
+.auth-reference .google-wrap .google-error{width:100%;margin:8px 0 0}
 .auth-reference .login-or{display:flex;align-items:center;gap:10px;margin:14px 0;color:#798588;font-size:12px}
 .auth-reference .login-or::before,.auth-reference .login-or::after{content:"";height:1px;flex:1;background:#e5e9e9}
 .auth-reference .lf-label{position:static;display:block;width:auto;height:auto;clip:auto;overflow:visible;white-space:normal;margin:0 0 6px;color:#304448;font-size:12px;font-weight:600}
@@ -67,7 +69,7 @@
  .auth-reference .auth{padding:18px 12px 24px}
 }
 
-.auth-reference .auth-email-option{margin-top:16px}
+.auth-reference .auth-email-option{margin-top:0}
 .auth-reference .auth-email-option summary{list-style:none;cursor:pointer;text-align:center;padding:12px;border:1px solid #e1e7e7;border-radius:6px;color:#506165;font-size:13px;font-weight:600}
 .auth-reference .auth-email-option summary::-webkit-details-marker{display:none}
 .auth-reference .auth-email-option summary:hover{border-color:#be3045;color:#a1263a}

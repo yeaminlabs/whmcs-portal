@@ -7,6 +7,7 @@
   <div class="g_id_signin" id="g-button" data-type="standard" data-shape="rectangular" data-theme="outline" data-text="continue_with" data-locale="<%= lang %>" data-size="large" data-logo_alignment="center" data-width="336"></div>
   <p class="google-error alert err" id="google-error" role="alert" hidden></p>
 </div>
+<p class="login-or" aria-hidden="true"><%= t('auth.orWord') %></p>
 <details class="auth-email-option"<% if (error) { %> open<% } %>>
 <summary><%= t('auth.useEmail') %></summary>
 <form method="post" action="/register" class="card auth-card">
@@ -25,7 +26,7 @@
 </details>
 <p class="auth-alt"><%= t('reg.have') %> <a href="/login"><%= t('auth.login') %></a></p>
 <script>
-(function(){var g=document.getElementById('g-button'),c=document.querySelector('.auth');if(g&&c)g.setAttribute('data-width',String(Math.floor(Math.min(400,Math.max(200,c.clientWidth)))));})();
+<%- include('_google-button-size') %>
 function showGoogleError(msg){var el=document.getElementById('google-error');if(el){el.textContent=msg;el.hidden=false}}
 function handleGoogleCredential(response){
   fetch('/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:response.credential,intent:'signup',next:(document.querySelector('input[name="next"]')||{}).value||''})})
