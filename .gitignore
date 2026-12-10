@@ -9,3 +9,7 @@ src/lib/mock.js.new
 .perf.js
 data/
 client/dist/
+__pycache__/
+*.pyc
+*.pyo
+.claude/skills/*/scripts/bin/
