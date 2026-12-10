@@ -341,44 +341,57 @@ const GX = lang === 'bn' ? {
   </div>
 
   <div class="dx-low-side">
-  <article class="panel domain-panel" id="domainsSection">
+  <article class="panel" id="renewalsSection" aria-labelledby="renewalsTitle">
     <header class="panel-header">
       <div>
-        <h3 tabindex="-1"><%= t('dash.nextDomain') %></h3>
-        <p><%= t('dash.nextDomainSubtitle') %></p>
+        <h3 id="renewalsTitle" tabindex="-1"><%= t('dash.upcomingRenewals') %></h3>
+        <p><%= t('dash.upcomingRenewalsSubtitle') %></p>
       </div>
     </header>
-    <div class="quick-domain">
-      <div class="quick-domain-row">
-        <input id="domainSearch" type="search" placeholder="<%= t('dash.domainPlaceholder') %>" autocomplete="off">
-        <button id="findDomain" type="button" aria-label="<%= t('common.search') %>"><%- icon('search') %></button>
-      </div>
-      <small id="domainHint"><%= t('dash.domainHint') %></small>
-      <p id="domainResult" class="domain-result" aria-live="polite" hidden></p>
+    <div class="dx-notif-list">
+      <% if (!upcomingRenewals.length) { %>
+        <p class="svc-muted dx-notif-empty"><%= t('dash.renewalsEmpty') %> <a href="/store"><%= t('dash.orderFirst') %></a></p>
+      <% } else { %>
+        <% upcomingRenewals.forEach(r => { %>
+          <a class="dx-notif-item" href="<%= r.href %>">
+            <span class="dx-notif-ico <%= r.overdue ? 'bad' : 'due' %>"><%- icon(r.overdue ? 'alert' : 'receipt') %></span>
+            <span class="dx-notif-copy"><strong><%= r.name %></strong><small><%= r.kind === 'domain' ? t('dash.domains') : t('dash.services') %></small></span>
+            <time><%= fmtDate(r.date) %></time>
+            <span class="dx-notif-meta"><%= money(r.amount) %></span>
+          </a>
+        <% }) %>
+      <% } %>
     </div>
   </article>
 
-  <article class="dx-n8n" id="n8nSection" aria-labelledby="n8nTitle">
-    <h3 id="n8nTitle"><%= t('dash.n8nTitle') %></h3>
-    <p class="dx-n8n-copy"><%= t('dash.n8nBody') %></p>
-    <ol class="dx-flow" aria-label="<%= t('dash.n8nFlowLabel') %>">
-      <li class="dx-flow-step">
-        <span class="dx-flow-ico" aria-hidden="true"><svg viewBox="0 0 24 24" class="ico"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span>
-        <span class="dx-flow-label"><%= t('dash.n8nStep1') %></span>
-      </li>
-      <li class="dx-flow-link" aria-hidden="true"><i></i></li>
-      <li class="dx-flow-step">
-        <span class="dx-flow-ico" aria-hidden="true"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4v16"/></svg></span>
-        <span class="dx-flow-label"><%= t('dash.n8nStep2') %></span>
-      </li>
-      <li class="dx-flow-link" aria-hidden="true"><i></i></li>
-      <li class="dx-flow-step">
-        <span class="dx-flow-ico" aria-hidden="true"><svg viewBox="0 0 24 24" class="ico"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg></span>
-        <span class="dx-flow-label"><%= t('dash.n8nStep3') %></span>
-      </li>
-    </ol>
-    <p class="dx-n8n-price"><%= n8nPlan ? t('dash.n8nFrom', { price: money(n8nPlan.price, n8nPlan.prefix) }) : t('dash.n8nBackups') %></p>
-    <a class="dx-n8n-cta" href="/store/n8n"><%= t('dash.n8nCta') %> <%- icon('arrow') %></a>
+  <article class="panel" id="serviceHealthSection" aria-labelledby="svcHealthTitle">
+    <header class="panel-header">
+      <div>
+        <h3 id="svcHealthTitle" tabindex="-1"><%= t('dash.serviceHealth') %></h3>
+        <p><%= t('dash.serviceHealthSubtitle') %></p>
+      </div>
+      <a class="dx-link" href="/services"><%= t('common.viewAll') %> <%- icon('arrow') %></a>
+    </header>
+    <div class="dx-notif-list">
+      <% if (!serviceHealth.length) { %>
+        <p class="svc-muted dx-notif-empty"><%= t('dash.noServices') %> <a href="/store"><%= t('dash.orderFirst') %></a></p>
+      <% } else { %>
+        <% serviceHealth.forEach(s => {
+          const m = s.monitor;
+          const statusClass = m ? (m.status === 'up' ? 'ok' : m.status === 'down' ? 'bad' : '') : 'ok';
+          const statusLabel = m ? (m.status === 'up' ? t('dash.uptimeUp') : m.status === 'down' ? t('dash.uptimeDown') : t('dash.uptimeUnknown')) : st('Active');
+          const checkedLabel = m && m.lastChecked ? fmtDate(new Date(m.lastChecked)) : t('dash.notMonitored');
+          const meta = m && m.uptime24 != null ? m.uptime24 + '%' : '—';
+        %>
+          <a class="dx-notif-item" href="<%= s.href %>">
+            <span class="dx-notif-ico <%= statusClass %>"><%- icon(statusClass === 'bad' ? 'alert' : 'check') %></span>
+            <span class="dx-notif-copy"><strong><%= s.name %></strong><small><%= s.domain || t('dash.noDomain') %></small></span>
+            <time><%= checkedLabel %></time>
+            <span class="dx-notif-meta"><%= statusLabel %> <%= meta !== '—' ? '· ' + meta : '' %></span>
+          </a>
+        <% }) %>
+      <% } %>
+    </div>
   </article>
   </div>
 </div>

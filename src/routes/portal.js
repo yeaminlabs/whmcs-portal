@@ -243,53 +243,81 @@ router.get('/notifications.json', async (req, res) => {
   }
 });
 
-/** Cheapest monthly n8n plan in the customer's display currency, or null when the catalog has none. */
-async function n8nStartingPlan(currencyCode) {
-  if (!currencyCode) return null;
+/** Lowercased hostname without a leading www, for matching an uptime monitor URL to a service/domain. */
+function normalizedHost(value) {
+  let raw = String(value || '').trim();
   try {
-    const group = await catalog.getGroup('n8n', currencyCode);
-    let best = null;
-    for (const p of group.products) {
-      const monthly = p.pricing.cycles.find((c) => c.id === 'monthly');
-      if (monthly && monthly.price > 0 && (!best || monthly.price < best.price)) best = { price: monthly.price, prefix: p.pricing.prefix };
-    }
-    return best;
+    const url = new URL(raw.indexOf('://') === -1 ? 'https://' + raw : raw);
+    return url.hostname.toLowerCase().replace(/^www\./, '');
   } catch (e) {
-    return null;
+    return raw.toLowerCase().replace(/^www\./, '').replace(/\/+$/, '');
   }
+}
+
+const validDate = (d) => d && !/^0000/.test(String(d)) && !Number.isNaN(new Date(d).getTime());
+
+/** Each active service's status, matched to its uptime monitor (if any) for a 24h figure and last-checked time. */
+function buildServiceHealth(services, monitors) {
+  return services.filter((s) => s.status === 'Active').slice(0, 5).map((s) => {
+    const host = s.domain ? normalizedHost(s.domain) : '';
+    const monitor = host ? monitors.find((m) => normalizedHost(m.url) === host) : null;
+    return {
+      id: s.id,
+      name: s.name || s.groupname || '',
+      domain: s.domain || '',
+      href: `/services/${s.id}`,
+      monitor: monitor ? { status: monitor.last_status, uptime24: monitor.uptime24, lastChecked: monitor.last_checked } : null,
+    };
+  });
+}
+
+/** Next few renewals across active services and domains, nearest due date first. */
+function buildUpcomingRenewals(services, domains) {
+  const fromServices = services.filter((s) => s.status === 'Active' && validDate(s.nextduedate)).map((s) => ({
+    kind: 'service', name: s.name || s.groupname || '', date: s.nextduedate,
+    amount: Number(s.recurringamount || s.amount) || 0, href: `/services/${s.id}`,
+  }));
+  const fromDomains = domains.filter((d) => d.status === 'Active' && validDate(d.expirydate || d.nextduedate)).map((d) => ({
+    kind: 'domain', name: d.domainname || d.domain || '', date: d.expirydate || d.nextduedate,
+    amount: Number(d.recurringamount || d.amount) || 0, href: `/domains/${d.id}`,
+  }));
+  const todayStart = new Date(new Date().toDateString());
+  return [...fromServices, ...fromDomains]
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .slice(0, 4)
+    .map((r) => ({ ...r, overdue: new Date(r.date) < todayStart }));
 }
 
 router.get(['/', '/dashboard'], async (req, res) => {
   try {
     const cid = req.session.clientId;
     const ticketsAllowed = !whmcs.isBlocked('GetSupportTickets');
-    const [details, products, domains, invoices, tickets, n8nPlan] = await Promise.all([
+    const [details, products, domains, invoices, tickets] = await Promise.all([
       getClient(req).catch(() => null),
       whmcs.call('GetClientsProducts', { clientid: cid }).catch(() => null),
       whmcs.call('GetClientsDomains', { clientid: cid }).catch(() => null),
       whmcs.call('GetInvoices', { userid: cid, limitnum: 5 }).catch(() => null),
       ticketsAllowed ? whmcs.call('GetSupportTickets', { clientid: cid }).catch(() => null) : null,
-      n8nStartingPlan(res.locals.displayCurrency && res.locals.displayCurrency.code),
     ]);
     const serviceRows = listOf(products, 'products');
+    const domainRows = listOf(domains, 'domains');
     const reportedServiceTotal = Number(products && products.totalresults);
     const serviceTotal = reportedServiceTotal > 0 ? reportedServiceTotal : serviceRows.length;
+    const uptimeMonitors = uptime.listByClient(cid).map((m) => ({ ...m, uptime24: uptime.uptimePercent(m.id, 24) }));
     res.render('dashboard', {
       title: 'Dashboard',
       customer: (details && details.client) || { fullname: req.session.clientName, email: req.session.clientEmail },
       stats: (details && details.stats) || {},
       services: serviceRows.slice(0, 5),
       serviceTotal,
-      domains: listOf(domains, 'domains').slice(0, 5),
+      domains: domainRows.slice(0, 5),
       invoices: listOf(invoices, 'invoices').slice(0, 5),
       tickets: listOf(tickets, 'tickets').slice(0, 5),
       ticketsUnavailable: !ticketsAllowed || Boolean(tickets && tickets.blocked),
       gtools: gtokens.tools(cid),
-      n8nPlan,
-      uptimeMonitors: uptime.listByClient(cid).map((m) => ({
-        ...m,
-        uptime24: uptime.uptimePercent(m.id, 24),
-      })),
+      uptimeMonitors,
+      serviceHealth: buildServiceHealth(serviceRows, uptimeMonitors),
+      upcomingRenewals: buildUpcomingRenewals(serviceRows, domainRows),
     });
   } catch (e) {
     res.render('error', { title: 'Dashboard', message: 'Could not load dashboard data.', back: '/login' });
