@@ -928,7 +928,7 @@ router.post('/invoices/:id/pay', async (req, res) => {
 });
 
 router.get('/funds', async (req, res) => {
-  res.render('funds', { title: 'Add Funds', credit: await clientCredit(req), error: null });
+  res.render('funds', { title: 'Add Funds', credit: await clientCredit(req) });
 });
 router.post('/funds', async (req, res) => {
   try {
@@ -939,10 +939,16 @@ router.post('/funds', async (req, res) => {
     // through the normal invoice-pay flow makes WHMCS credit the client's
     // account balance exactly as if they had paid through WHMCS directly.
     const data = await whmcs.call('AddFunds', { clientid: req.session.clientId, description: 'Add Funds', amount: amount.toFixed(2) });
+    if (data.blocked) {
+      // The WHMCS API role in use does not have AddFunds enabled. Fall back to
+      // WHMCS's own hosted add-funds page instead of dead-ending the customer.
+      return res.redirect(303, await ssoRedirect(req.session.clientId, 'clientarea.php?action=addfunds'));
+    }
     if (data.result !== 'success' || !data.invoiceid) throw new Error(data.message || res.locals.t('funds.failed'));
     res.redirect(303, `/invoices/${data.invoiceid}/pay`);
   } catch (e) {
-    res.render('funds', { title: 'Add Funds', credit: await clientCredit(req), error: e.message });
+    req.session.flash = { type: 'err', text: e.message === 'SSO_FAILED' ? res.locals.t('err.sso') : e.message };
+    res.redirect(303, '/funds');
   }
 });
 router.get('/emails', async (req, res) => {
