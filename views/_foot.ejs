@@ -182,7 +182,7 @@
   });
 })();
 </script>
-<% if (!(session && session.clientId) && !(typeof publicPage !== 'undefined' && publicPage)) { %>
+<% if (!(session && session.clientId) && !(typeof publicPage !== 'undefined' && publicPage) && !(typeof referenceAuth !== 'undefined' && referenceAuth)) { %>
 <script src="/vendor/animejs/anime.umd.min.js"></script>
 <script src="/js/auth-motion.js"></script>
 <% } %>

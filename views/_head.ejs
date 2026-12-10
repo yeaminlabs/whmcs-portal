@@ -49,6 +49,7 @@ const isPublic = !(session && session.clientId) && typeof publicPage !== 'undefi
 <% if (!(session && session.clientId) && !(typeof publicPage !== 'undefined' && publicPage)) { %><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap"><% } %>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/theme.css">
+<% if (typeof referenceAuth !== 'undefined' && referenceAuth) { %><link rel="stylesheet" href="/css/auth-reference.css"><% } %>
 <% if (typeof cancelPage !== 'undefined' && cancelPage) { %><link rel="stylesheet" href="/css/service-cancel.css"><% } %>
 <% if (typeof serviceConsoleStyles !== 'undefined' && serviceConsoleStyles) { %><link rel="stylesheet" href="/css/openclaw.css"><% } %>
 <% if (ti === 'Contact') { %><link rel="stylesheet" href="/css/contact.css"><% } %>
@@ -272,8 +273,15 @@ const nextQ = encodeURIComponent(cp);
 <main id="main" class="pubmain" tabindex="-1">
 <% if (flash) { %><p class="alert <%= flash.type === 'ok' ? 'ok' : flash.type === 'err' ? 'err' : '' %> flash" role="status"><%= flash.text || t(flash.key, flash.vars) %></p><% } %>
 <% } else { %>
-<div class="authwrap">
+<div class="authwrap<%= typeof referenceAuth !== 'undefined' && referenceAuth ? ' auth-reference' : '' %>">
   <div class="auth-inner">
+    <% if (typeof referenceAuth !== 'undefined' && referenceAuth) { %>
+    <aside class="auth-side auth-reference-side">
+      <a class="auth-reference-brand" href="/" aria-label="SNBD HOST"><img src="/img/favicon.webp" alt=""> <span>SNBD HOST</span></a>
+      <div class="auth-art" aria-hidden="true"><span class="auth-art-orb"></span></div>
+      <div class="auth-reference-copy"><h2><%= t('auth.heroTitle') %></h2><p><%= t('auth.heroText') %></p></div>
+    </aside>
+    <% } else { %>
     <aside class="auth-side" aria-hidden="true">
       <svg class="as-scene" viewBox="0 0 490 680" preserveAspectRatio="xMidYMax slice" focusable="false">
         <defs>
@@ -375,9 +383,10 @@ const nextQ = encodeURIComponent(cp);
         </g>
       </svg>
     </aside>
+    <% } %>
     <div class="auth-pane">
       <div class="auth-top">
-        <a class="auth-brand" href="/" tabindex="-1"><span>SNBD HOST</span></a>
+        <a class="auth-brand" href="/" aria-label="SNBD HOST"><% if (typeof referenceAuth !== 'undefined' && referenceAuth) { %><img src="/img/favicon.webp" alt=""><% } else { %><span>SNBD HOST</span><% } %></a>
         <div class="auth-prefs">
           <% prefsMenu() %>
         </div>

@@ -1,4 +1,4 @@
-<%- include('_head') %>
+<%- include('_head', { referenceAuth: true }) %>
 <%
 const pwShow = t('auth.showPassword');
 const pwHide = t('auth.hidePassword');
@@ -10,6 +10,26 @@ const pwHide = t('auth.hidePassword');
   </div>
   <% if (mock) { %><p class="alert"><%= t('auth.demo') %> <code>demo@example.com / demo1234</code></p><% } %>
   <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
+  <div class="google-wrap" id="google-wrap">
+    <div id="g_id_onload"
+         data-client_id="<%= googleClientId %>"
+         data-context="signin"
+         data-ux_mode="popup"
+         data-callback="handleGoogleCredential"
+         data-auto_prompt="false"
+         data-itp_support="true"></div>
+    <div class="g_id_signin" id="g-button"
+         data-type="standard"
+         data-shape="rectangular"
+         data-theme="outline"
+         data-text="continue_with"
+         data-locale="<%= lang %>"
+         data-size="large"
+         data-logo_alignment="center"
+         data-width="336"></div>
+    <p class="google-error alert err" id="google-error" role="alert" hidden></p>
+  </div>
+  <p class="login-or" aria-hidden="true"><%= t('auth.orWord') %></p>
   <form method="post" action="/login" class="login-form" id="login-form" aria-label="Log in">
     <input type="hidden" name="next" value="<%= next || '' %>">
     <div class="lf-field">
@@ -27,26 +47,6 @@ const pwHide = t('auth.hidePassword');
     </div>
     <button type="submit" class="login-submit"><span><%= t('auth.loginBtn') %></span><svg class="ls-arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
-  <p class="login-or" aria-hidden="true"><%= t('auth.orWord') %></p>
-  <div class="google-wrap" id="google-wrap">
-    <div id="g_id_onload"
-         data-client_id="<%= googleClientId %>"
-         data-context="signin"
-         data-ux_mode="popup"
-         data-callback="handleGoogleCredential"
-         data-auto_prompt="false"
-         data-itp_support="true"></div>
-    <div class="g_id_signin" id="g-button"
-         data-type="standard"
-         data-shape="rectangular"
-         data-theme="filled_black"
-         data-text="continue_with"
-         data-locale="<%= lang %>"
-         data-size="large"
-         data-logo_alignment="center"
-         data-width="336"></div>
-    <p class="google-error alert err" id="google-error" role="alert" hidden></p>
-  </div>
   <p class="login-alt"><%= t('auth.noAccount') %> <a href="/register"><%= t('auth.signUp') %></a></p>
 </div>
 <script>
@@ -76,4 +76,4 @@ function handleGoogleCredential(response){
 }
 </script>
 <script src="https://accounts.google.com/gsi/client?hl=<%= lang %>" async defer onerror="showGoogleError(<%= JSON.stringify(t('auth.googleLoad')) %>)"></script>
-<%- include('_foot') %>
+<%- include('_foot', { referenceAuth: true }) %>

@@ -112,10 +112,18 @@ describe('new views compile and render', () => {
   test('login.ejs compiles with forgot link and two-panel layout', async () => {
     const html = await render('login.ejs', { ...baseLocals, ti: 'Log in', title: 'Log in', googleClientId: 'x', next: '', session: {} });
     expect(html).toContain('/forgot-password');
-    expect(html).toContain('class="authwrap"');
+    expect(html).toContain('class="authwrap auth-reference"');
+    expect(html).toContain('/css/auth-reference.css');
     expect(html).toContain('auth-inner');
     expect(html).toContain('auth-side');
     expect(html).not.toContain('youtube-nocookie.com');
+  });
+
+  test('signup uses the same reference shell', async () => {
+    const html = await render('register.ejs', { ...baseLocals, title: 'Create account', next: '', session: {} });
+    expect(html).toContain('class=\"authwrap auth-reference\"');
+    expect(html).toContain('/css/auth-reference.css');
+    expect(html).toContain('action=\"/register\"');
   });
 
   test('no video on any auth screen', async () => {
