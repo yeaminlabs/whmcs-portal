@@ -25,7 +25,7 @@ router.post('/uptime/add', requireLogin, async (req, res) => {
   if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
   const interval = Number(req.body.interval) || 300;
   if (!name || !url) return res.redirect('/uptime');
-  try { new URL(url); } catch (e) { return res.redirect('/uptime'); }
+  try { await checker.assertPublicUrl(url); } catch (e) { return res.redirect('/uptime'); }
   uptime.add(req.session.clientId, { name, url, interval });
   res.redirect('/uptime');
 });
