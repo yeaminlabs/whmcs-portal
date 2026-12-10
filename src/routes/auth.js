@@ -140,7 +140,8 @@ router.post('/forgot-password', async (req, res) => {
 
   if (clientId) {
     const token = resetTokens.create(email, clientId);
-    const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${token}`;
+    const base = config.portalBaseUrl || `${req.protocol}://app.snbdhost.com`;
+    const resetUrl = `${base}/reset-password?token=${token}`;
     const text = t('pw.reset.body', { url: resetUrl, site: 'SNBD HOST' });
     await mailer.sendMail({
       to: email,

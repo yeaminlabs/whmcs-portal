@@ -4,9 +4,12 @@ function required(name, fallback = '') {
   return process.env[name] || fallback;
 }
 
+const DEFAULT_SESSION_SECRET = 'dev-only-change-me';
+
 const config = {
   port: parseInt(process.env.PORT || '3000', 10),
-  sessionSecret: process.env.SESSION_SECRET || 'dev-only-change-me',
+  sessionSecret: process.env.SESSION_SECRET || DEFAULT_SESSION_SECRET,
+  portalBaseUrl: (process.env.PORTAL_BASE_URL || '').replace(/\/+$/, ''),
   ssoSharedSecret: process.env.SSO_SHARED_SECRET || '',
   whmcsUrl: (process.env.WHMCS_URL || '').replace(/\/+$/, ''),
   // Public WHMCS address for reading store pages; leave empty to use the one in WHMCS's product URLs.
@@ -57,5 +60,19 @@ config.mailgun.enabled = Boolean(config.mailgun.apiKey && config.mailgun.domain 
 config.bkash.enabled = Boolean(config.bkash.appKey && config.bkash.appSecret && config.bkash.username && config.bkash.password);
 config.useMock = config.mockMode || !config.whmcsUrl || !config.whmcsIdentifier || !config.whmcsSecret;
 config.bridge.enabled = Boolean(config.bridge.secret) && !config.useMock;
+
+if (process.env.NODE_ENV === 'production') {
+  const errors = [];
+  if (!process.env.SESSION_SECRET || config.sessionSecret === DEFAULT_SESSION_SECRET) {
+    errors.push('SESSION_SECRET must be set to a strong random value in production (not the default).');
+  }
+  if (config.useMock && !config.mockMode) {
+    errors.push('WHMCS_URL, WHMCS_IDENTIFIER, and WHMCS_SECRET must all be set in production. Set MOCK_MODE=true to opt in to demo data intentionally.');
+  }
+  if (errors.length) {
+    for (const e of errors) console.error('[config] FATAL:', e);
+    process.exit(1);
+  }
+}
 
 module.exports = config;
