@@ -25,7 +25,8 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
 <% if (methods.some(m => /^bkash/i.test(String(m.module)))) { %><p class="kit-help-wrap"><a class="kit-help-link" href="/downloads/bkash-invoice"><%= t('dl.bkashHelp') %></a></p><% } %>
 <% if (failed) { %><p class="alert err" role="alert"><%= t(failed === 'bkash-cancel' ? 'pay.bkashCancelled' : failed === 'bkash' ? 'pay.bkashFailed' : 'pay.cardFailed') %></p><% } %>
 
-<form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="checkout" id="payform">
+<form method="post" action="/invoices/<%= invoice.invoiceid %>
+<%- include("_csrf") %>/pay" class="checkout" id="payform">
   <div class="checkout-main">
     <section class="panel step" aria-labelledby="pay-h">
       <header><span id="pay-h"><%= t('pay.choose') %></span></header>

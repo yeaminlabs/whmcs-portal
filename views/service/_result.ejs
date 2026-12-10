@@ -4,6 +4,7 @@
   <strong><%= t('svcx.confirmTitle', { action: confirmAction.label }) %></strong>
   <p><%= t(confirmAction.danger ? 'svcx.confirmDanger' : 'svcx.confirmText', { action: confirmAction.label }) %></p>
   <form method="post" action="/services/<%= service.id %>/action">
+<%- include("../_csrf") %>
     <input type="hidden" name="fn" value="<%= confirmAction.fn %>">
     <input type="hidden" name="confirm" value="1">
     <% if (confirmAction.danger) { %><label><%= t('svcx.typeToConfirm', { value: typedValue }) %><input name="typed" required autocomplete="off" spellcheck="false" pattern="<%= String(typedValue).replace(/[\^$\\.*+?()[\]{}|\/]/g, '\\$&') %>"></label><% } %>

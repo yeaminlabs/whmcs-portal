@@ -34,6 +34,7 @@
     <section class="panel">
       <header><%= t('svcx.manageTitle') %></header>
       <form method="post" action="/services/<%= s.id %>/manage" target="_blank" class="pad-form">
+<%- include("../_csrf") %>
         <p class="hint"><%= t('svcx.manageHint') %></p>
         <button type="submit" class="btn svc-wide"><%- icon('external') %><%= t('common.manage') %></button>
       </form>

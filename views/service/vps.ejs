@@ -25,6 +25,7 @@ const copyable = (v) => { %><span class="svc-copyable"><span class="mono"><%= v 
         <span class="svc-hgroup"><%= t('svcx.vps.title') %><span class="svc-state" data-state="<%= state %>"><i aria-hidden="true"></i><%= t('svcx.state.' + state) %></span></span>
         <% if (consoleAction) { %>
         <form method="post" action="/services/<%= s.id %>/action" class="svc-act" data-label="<%= consoleAction.label %>" data-console="1">
+<%- include("../_csrf") %>
           <input type="hidden" name="fn" value="<%= consoleAction.fn %>">
           <button type="submit" class="btn btn-sm"<% if (!active) { %> disabled<% } %>><%- icon('terminal') %><span><%= t('svcx.vps.console') %></span></button>
         </form>
@@ -80,6 +81,7 @@ const copyable = (v) => { %><span class="svc-copyable"><span class="mono"><%= v 
     <section class="panel">
       <header><%= t('svcx.vps.panelTitle') %></header>
       <form method="post" action="/services/<%= s.id %>/sso" target="_blank" class="pad-form">
+<%- include("../_csrf") %>
         <input type="hidden" name="app" value="">
         <p class="hint"><%= t('svcx.vps.panelHint') %></p>
         <button type="submit" class="btn red svc-wide"<% if (!active) { %> disabled<% } %>><%- icon('external') %><%= t('svcx.vps.openPanel') %></button>

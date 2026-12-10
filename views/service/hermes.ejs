@@ -58,6 +58,7 @@ const logs = result && result.data && result.data.logs;
     <section class="panel">
       <header><%= t('svcx.hermes.chatTitle') %></header>
       <form method="post" action="/services/<%= s.id %>/manage" target="_blank" class="pad-form">
+<%- include("../_csrf") %>
         <p class="hint"><%= t('svcx.hermes.chatHint') %></p>
         <button type="submit" class="btn svc-wide"<% if (!active) { %> disabled<% } %>><%- icon('terminal') %><%= t('svcx.hermes.chat') %></button>
       </form>

@@ -135,6 +135,7 @@ const prefsMenu = () => { %>
     <%- icon('chev', 'prefs-chev') %>
   </summary>
   <form class="prefs-menu dd-menu" method="post" action="/prefs">
+<%- include("_csrf") %>
     <input type="hidden" name="back" value="<%= currentPath %>">
     <p class="prefs-label"><%= t('prefs.language') %></p>
     <div class="pm-opts">
@@ -228,6 +229,7 @@ const avatar = (size) => `<span class="avatar" style="--av:${size}px" aria-hidde
             <a role="menuitem" href="/invoices"><%- icon('receipt') %><%= t('nav.invoices') %></a>
             <a role="menuitem" href="/security"><%- icon('shield') %><%= t('nav.security') %></a>
             <form method="post" action="/logout" class="um-signout">
+<%- include("_csrf") %>
               <button type="submit" role="menuitem"><%- icon('logout') %><%= t('top.signOut') %></button>
             </form>
           </div>

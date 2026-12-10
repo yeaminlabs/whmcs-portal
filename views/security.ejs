@@ -14,6 +14,7 @@
 
 <div class="sc-grid">
   <form method="post" action="/security" class="sc-card sc-form" id="pwForm" novalidate>
+<%- include("_csrf") %>
     <div class="sc-card-head">
       <h2><%= t('sec.changePassword') %></h2>
       <p><%= t('sec.cardSub') %></p>

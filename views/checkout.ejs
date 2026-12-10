@@ -35,6 +35,7 @@ const pmName = String(o.paymentmethod.name || o.paymentmethod.module).split('|')
     <section class="panel co-box" aria-labelledby="co-login-h">
       <header><span id="co-login-h"><%= t('pub.haveAccount') %></span></header>
       <form method="post" action="/login" class="co-form">
+<%- include("_csrf") %>
         <p class="co-sub"><%= t('pub.haveAccountSub') %></p>
         <input type="hidden" name="next" value="<%= nextVal %>">
         <label><%= t('pub.email') %><input type="email" name="email" required autocomplete="email"></label>
@@ -88,6 +89,7 @@ const pmName = String(o.paymentmethod.name || o.paymentmethod.module).split('|')
     <section class="panel co-box" aria-labelledby="co-in-h">
       <header><span id="co-in-h"><%= t('pub.signedInAs', { name: session.clientName || session.clientEmail || '' }) %></span></header>
       <form method="post" action="/checkout" class="co-form" id="co-place">
+<%- include("_csrf") %>
         <p class="co-sub"><%= t('pub.placeNote') %></p>
         <button type="submit" class="btn red co-btn"><%= t('pub.placeOrder') %> <%- icon('arrow') %></button>
       </form>

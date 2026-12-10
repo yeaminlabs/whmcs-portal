@@ -32,6 +32,7 @@ const meter = (label, ic, used, limit) => {
     <section class="panel">
       <header><span><%= t('svcx.host.signOn') %></span><small class="svc-head-note"><%- icon('external') %><%= t('svcx.newTab') %></small></header>
       <% if (ssoApps.size) { %><form method="post" action="/services/<%= s.id %>/sso" target="_blank" class="svc-body">
+<%- include("../_csrf") %>
         <div class="svc-row">
           <% if (ssoApps.has('')) { %><button type="submit" name="app" value="" class="btn red"<% if (!active) { %> disabled<% } %>><%- icon('external') %><%= t('svcx.host.cpanel') %></button><% } %>
           <% if (ssoApps.has('Email_Webmail')) { %><button type="submit" name="app" value="Email_Webmail" class="btn ghost"<% if (!active) { %> disabled<% } %>><%- icon('mail') %><%= t('svcx.host.webmail') %></button><% } %>

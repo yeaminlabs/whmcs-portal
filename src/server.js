@@ -10,6 +10,7 @@ const path = require('path');
 const { performance } = require('perf_hooks');
 
 const config = require('./config');
+const { csrfMiddleware } = require('./middleware/csrf');
 const { icon } = require('./lib/icons');
 const whmcs = require('./lib/whmcs');
 const currency = require('./lib/currency');
@@ -161,6 +162,7 @@ app.post('/prefs', async (req, res) => {
   res.redirect(303, back);
 });
 
+app.use(csrfMiddleware);
 app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/store'));
 app.use('/', require('./routes/services'));

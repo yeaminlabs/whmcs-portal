@@ -27,6 +27,7 @@ const verified = isGoogle;
 </div>
 
 <form method="post" action="/profile" class="card narrow-card">
+<%- include("_csrf") %>
   <h2 style="margin-top:0"><%= t('prof.personalInfo') || 'Personal Information' %></h2>
   <div class="field-row">
     <label><%= t('prof.first') %><input name="firstname" value="<%= customer.firstname || '' %>" autocomplete="given-name"></label>
@@ -52,6 +53,7 @@ const verified = isGoogle;
 
 <% if (!isGoogle) { %>
 <form method="post" action="/profile/verify-email" class="card narrow-card" style="margin-top:16px">
+<%- include("_csrf") %>
   <h2 style="margin-top:0"><%= t('prof.verifyTitle') %></h2>
   <p><%= t('prof.verifyNote') %></p>
   <button type="submit" class="btn"><%= t('prof.verifyBtn') %></button>

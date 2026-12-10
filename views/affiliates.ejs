@@ -39,6 +39,7 @@ const how = [['aff.how1', 'aff.how1t'], ['aff.how2', 'aff.how2t'], ['aff.how3', 
   <h2><%= t('aff.payoutTitle') %></h2>
   <p class="sub"><%= t('aff.payoutText', { amount: price(minPayout, 'BDT') }) %></p>
   <form method="post" action="/affiliates/payout">
+<%- include("_csrf") %>
     <% if (a.balance >= minPayout && a.balance > 0) { %>
     <button type="submit" class="btn red"><%= t('aff.payoutBtn') %> <%- icon('external') %></button>
     <% } else { %>
@@ -55,7 +56,8 @@ const how = [['aff.how1', 'aff.how1t'], ['aff.how2', 'aff.how2t'], ['aff.how3', 
     <h2><%= pct > 0 ? t('aff.joinTitle', { pct }) : t('aff.joinTitleNoPct') %></h2>
     <p><%= t('aff.joinText') %></p>
     <p class="aff-small"><%= t('aff.terms', { pct, amount: price(minPayout, 'BDT') }) %></p>
-    <form method="post" action="/affiliates/activate"><button type="submit" class="btn red"><%- icon('check') %> <%= t('aff.activate') %></button></form>
+    <form method="post" action="/affiliates/activate">
+<%- include("_csrf") %><button type="submit" class="btn red"><%- icon('check') %> <%= t('aff.activate') %></button></form>
   </div>
 </section>
 

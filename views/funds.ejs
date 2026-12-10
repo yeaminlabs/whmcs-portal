@@ -14,7 +14,8 @@
     <strong class="funds-amount"><%= price(credit) %></strong>
     <% const b = billedAs(credit); if (b) { %><small class="cell-sub"><%= t('cur.billed', { amount: b }) %></small><% } %>
     <p class="sub"><%= t('funds.how') %></p>
-    <form method="post" action="/funds"><button type="submit" class="btn red"><%= t('funds.cta') %> <%- icon('arrow') %></button></form>
+    <form method="post" action="/funds">
+<%- include("_csrf") %><button type="submit" class="btn red"><%= t('funds.cta') %> <%- icon('arrow') %></button></form>
     <p class="sum-secure"><%- icon('lock') %><%= t('pay.secureNote') %></p>
   </div>
   <div class="info-box" style="margin-top:4px">

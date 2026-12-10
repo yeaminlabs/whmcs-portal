@@ -16,7 +16,8 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
 
 <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
 
-<form method="post" action="/store/<%= group.slug %>/<%= product.slug %>" class="cart" id="cart" novalidate>
+<form method="post" action="/store/<%= group.slug %>
+<%- include("_csrf") %>/<%= product.slug %>" class="cart" id="cart" novalidate>
   <div class="cart-grid">
     <div class="cart-main">
       <!-- Plan card -->

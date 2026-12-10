@@ -28,7 +28,8 @@ const canDowngrade = upgrades && upgrades.length && service.status === 'Active';
 
   <details class="xc-card xc-flow" id="cancelDetails" data-xc-in>
     <summary class="xc-open"><span><%= t('svc.cancelShow') %></span><%- icon('chev') %></summary>
-    <form method="post" action="/services/<%= service.id %>/cancel" class="xc-form" id="cancelForm">
+    <form method="post" action="/services/<%= service.id %>
+<%- include("_csrf") %>/cancel" class="xc-form" id="cancelForm">
       <div class="xc-step" data-step>
         <span class="xc-num" aria-hidden="true">1</span>
         <div class="xc-step-body">
