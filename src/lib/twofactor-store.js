@@ -83,8 +83,10 @@ function acceptTotp(clientId, code, file, now = Date.now()) {
   if (!r) return false;
   const step = totp.verify(decrypt(r.secret_enc), code, { now });
   if (step < 0 || step <= r.last_step) return false;
-  open(file).prepare('UPDATE twofactor SET last_step = ? WHERE client_id = ?').run(step, Number(clientId));
-  return true;
+  const result = open(file)
+    .prepare('UPDATE twofactor SET last_step = ? WHERE client_id = ? AND last_step < ?')
+    .run(step, Number(clientId), step);
+  return result.changes > 0;
 }
 
 /** Uses one recovery code, removing it so it cannot be used again. */
