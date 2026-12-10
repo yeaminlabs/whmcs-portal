@@ -552,6 +552,19 @@ const GX = lang === 'bn' ? {
     if (donutTotal) donutTotal.textContent = '–';
   }
 
+  // Replaces the permanently-stuck "Loading properties…" placeholder once we know there is
+  // nothing (or nothing yet) to show, so the dropdown never contradicts the status message above it.
+  function clearPropertySelect(label) {
+    if (!propertySelect) return;
+    propertySelect.innerHTML = '';
+    const option = document.createElement('option');
+    option.textContent = label;
+    propertySelect.appendChild(option);
+    propertySelect.disabled = true;
+    window.__scSelectedSite = null;
+    if (lastUpdatedEl) lastUpdatedEl.innerHTML = '<span class="status-dot"></span> <%= t("sc.lastUpdate") %>';
+  }
+
   function normalizedHost(value) {
     let raw = String(value || '').trim();
     if (raw.indexOf('sc-domain:') === 0) raw = raw.slice('sc-domain:'.length);
@@ -601,6 +614,7 @@ const GX = lang === 'bn' ? {
           applyGoogleConnectionVisibility();
         }
         resetDataDisplay();
+        clearPropertySelect('Unavailable');
         setStatus(j.message || 'Search Console properties could not be loaded. Reconnect Search Console and try again.');
         return;
       }
@@ -609,6 +623,7 @@ const GX = lang === 'bn' ? {
       const sites = Array.isArray(j.sites) ? j.sites.filter((site) => site && site.siteUrl) : [];
       if (!sites.length) {
         resetDataDisplay();
+        clearPropertySelect('No properties');
         setStatus('No verified Search Console properties were found for this Google account.');
         return;
       }
@@ -620,6 +635,7 @@ const GX = lang === 'bn' ? {
     } catch (e) {
       console.warn('[sc] sites load failed', e.message);
       resetDataDisplay();
+      clearPropertySelect('Unavailable');
       setStatus('Search Console properties could not be loaded. Try refreshing the page.');
     }
   }
@@ -948,7 +964,7 @@ const GX = lang === 'bn' ? {
     if (none) none.hidden = shown > 0 || !q;
   });
 
-  refreshBtn.addEventListener('click', loadData);
+  refreshBtn.addEventListener('click', () => (window.__scSelectedSite ? loadData() : loadSites()));
   if (!googleConnectHidden && googleConnections.searchconsole) {
     loadSites();
     loadData();
