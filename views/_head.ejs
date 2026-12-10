@@ -198,7 +198,7 @@ const avatar = (size) => `<span class="avatar" style="--av:${size}px" aria-hidde
         <span><strong><%= t('dash.needHelp') %></strong><small><%= t('side.helpText') %></small></span>
       </a>
       <% if (mock) { %><span class="badge"><%= t('top.demo') %></span><% } %>
-      <a class="side-logout" href="/logout" title="<%= t('top.signOut') %>"><%- icon('logout') %><span><%= t('top.signOut') %></span></a>
+      <form method="post" action="/logout" class="side-logout-form"><button type="submit" class="side-logout" title="<%= t('top.signOut') %>"><%- icon('logout') %><span><%= t('top.signOut') %></span></button></form>
     </div>
   </aside>
   <div class="scrim" data-nav-close hidden></div>
