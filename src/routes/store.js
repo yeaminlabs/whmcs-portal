@@ -201,6 +201,22 @@ async function validatePromoCode(t, code) {
 
 const withoutSecrets = ({ rootpw, eppcode, ...rest }) => rest;
 
+/**
+ * The discount a validated promotion applies to a subtotal, for the handful of WHMCS
+ * promotion types whose effect is computable from GetPromotions alone (percentage,
+ * fixed amount, free setup). Other types — e.g. "Price Override", which sets a new
+ * price per product/cycle that WHMCS does not expose through this API — return no
+ * discount; WHMCS still applies them correctly when the order is placed.
+ */
+function promoDiscount(promo, subtotal, setup) {
+  if (!promo || promo.unverified) return { amount: 0, percent: null };
+  const type = String(promo.type || '').toLowerCase();
+  if (type.includes('percent')) return { amount: Math.min(subtotal, (subtotal * promo.value) / 100), percent: promo.value };
+  if (type.includes('fixed') || type.includes('amount')) return { amount: Math.min(subtotal, promo.value), percent: null };
+  if (type.includes('free') || type.includes('setup')) return { amount: Math.min(subtotal, setup), percent: null };
+  return { amount: 0, percent: null };
+}
+
 /** A guest's configured order, or null. An expired one is dropped with a notice. */
 function pendingOrder(req) {
   const p = req.session.pendingOrder;
@@ -357,6 +373,12 @@ async function checkoutLocals(req, t, pending) {
   if (!cycle) return null;
   const method = methods.find((m) => m.module === f.paymentmethod);
   const domainKey = { register: 'checkout.domainRegister', transfer: 'checkout.domainTransfer', owndomain: 'checkout.domainOwn' }[f.domainoption];
+  const subtotal = cycle.price + cycle.setup;
+  let promo = null;
+  if (f.promocode) {
+    try { promo = await validatePromoCode(t, f.promocode); } catch (e) { promo = null; }
+  }
+  const discount = promoDiscount(promo, subtotal, cycle.setup);
   return {
     order: {
       group: { slug: group.slug, name: group.name },
@@ -368,7 +390,8 @@ async function checkoutLocals(req, t, pending) {
       hostname: product.kind === 'server' && f.hostname ? f.hostname : null,
       paymentmethod: { module: f.paymentmethod, name: method ? String(method.displayname || method.module).split('|')[0].trim() : f.paymentmethod },
       promocode: f.promocode || '',
-      total: cycle.price + cycle.setup,
+      discount: discount.amount > 0 ? discount : null,
+      total: Math.max(0, subtotal - discount.amount),
       editUrl: `/store/${encodeURIComponent(group.slug)}/${encodeURIComponent(product.slug)}?cycle=${cycle.id}`,
     },
     billedNote: req.session.clientId && differs ? t('checkout.billedIn', { code: account.code }) : null,
