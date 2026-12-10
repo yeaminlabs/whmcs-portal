@@ -182,6 +182,10 @@
   });
 })();
 </script>
+<% if (typeof referenceAuth !== 'undefined' && referenceAuth) { %>
+<script src="/vendor/animejs/anime.umd.min.js" defer></script>
+<script src="/js/auth-reference-motion.js" defer></script>
+<% } %>
 <% if (!(session && session.clientId) && !(typeof publicPage !== 'undefined' && publicPage) && !(typeof referenceAuth !== 'undefined' && referenceAuth)) { %>
 <script src="/vendor/animejs/anime.umd.min.js"></script>
 <script src="/js/auth-motion.js"></script>
