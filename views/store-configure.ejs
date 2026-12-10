@@ -262,6 +262,15 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
       $('sum-bill').textContent = fmtWith(billing.prefix)(b.price + b.setup + bfee);
     }
   }
+  const eppField = $('epp-field');
+  form.querySelectorAll('input[name="domainoption"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (eppField) eppField.hidden = domainOption() !== 'transfer';
+      const status = $('domain-status');
+      if (status) { status.textContent = ''; status.className = 'domain-status'; }
+      update();
+    });
+  });
   if (domainInput) {
     domainInput.addEventListener('input', () => { $('domain-status').textContent = ''; $('domain-status').className = 'domain-status'; update(); });
     $('check-domain').addEventListener('click', async () => {
