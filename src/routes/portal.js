@@ -301,15 +301,17 @@ router.get(['/', '/dashboard'], async (req, res) => {
     ]);
     const serviceRows = listOf(products, 'products');
     const domainRows = listOf(domains, 'domains');
-    const reportedServiceTotal = Number(products && products.totalresults);
-    const serviceTotal = reportedServiceTotal > 0 ? reportedServiceTotal : serviceRows.length;
     const uptimeMonitors = uptime.listByClient(cid).map((m) => ({ ...m, uptime24: uptime.uptimePercent(m.id, 24) }));
+    // The dashboard summary hides terminated/cancelled services and leads with the most recently registered one.
+    const dashboardServices = serviceRows
+      .filter((s) => !['Terminated', 'Cancelled'].includes(s.status))
+      .sort((a, b) => (new Date(b.regdate || 0) - new Date(a.regdate || 0)) || ((Number(b.id) || 0) - (Number(a.id) || 0)));
     res.render('dashboard', {
       title: 'Dashboard',
       customer: (details && details.client) || { fullname: req.session.clientName, email: req.session.clientEmail },
       stats: (details && details.stats) || {},
-      services: serviceRows.slice(0, 5),
-      serviceTotal,
+      services: dashboardServices.slice(0, 5),
+      serviceTotal: dashboardServices.length,
       domains: domainRows.slice(0, 5),
       invoices: listOf(invoices, 'invoices').slice(0, 5),
       tickets: listOf(tickets, 'tickets').slice(0, 5),

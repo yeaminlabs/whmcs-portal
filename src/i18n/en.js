@@ -116,6 +116,7 @@ module.exports = {
   'dash.yourServices': 'Your services',
   'dash.viewOrder': 'View order',
   'dash.manageHosting': 'Manage hosting',
+  'dash.visitSite': 'Visit site',
   'dash.recentInvoices': 'Recent invoices',
   'dash.yourDomains': 'Your domains',
   'dash.noServices': 'No services yet.',

@@ -266,52 +266,60 @@ const GX = lang === 'bn' ? {
       </header>
       <% if (!services.length) { %>
         <div class="dx-empty service-empty"><svg class="dx-art-sm" viewBox="0 0 120 90" aria-hidden="true" fill="none" stroke-linejoin="round"><path d="M20 20h80v22H20zM20 48h80v22H20z"/><path d="M30 31h10M30 59h10" class="r"/><circle cx="88" cy="31" r="2.5" class="rf"/><circle cx="88" cy="59" r="2.5" class="rf"/></svg><br><%= t('dash.noServices') %> <a href="/store"><%= t('dash.orderFirst') %></a></div>
-      <% } else if (serviceCount <= 2) { %>
-        <div class="service-compact-list" id="serviceRows" data-service-count="<%= serviceCount %>">
-          <% services.slice(0, 2).forEach(s => { const statusKey = String(s.status || '').toLowerCase(); const isActive = statusKey === 'active'; const statusClass = isActive ? 'ok' : statusKey === 'pending' ? 'due' : 'bad'; const action = serviceAction(s); %>
-            <article class="service-compact-row<%= serviceCount === 1 ? ' is-single' : '' %>">
-              <div class="service-compact-identity">
-                <span class="service-glyph <%= isActive ? 'coral' : 'blue' %>"><%- icon('server') %></span>
-                <span><strong><%= s.name || s.groupname || t('col.service') %></strong><small><%= s.domain || t('dash.noDomain') %></small></span>
-              </div>
-              <div class="service-compact-details">
-                <span class="dx-pill <%= statusClass %>"><%- icon(isActive ? 'check' : 'alert') %><%= st(s.status) %></span>
-                <span class="service-compact-field"><small><%= t('col.renews') %></small><strong><%= fmtDate(s.nextduedate) %></strong></span>
-                <span class="service-compact-field service-compact-price"><small><%= t('col.price') %></small><strong><%= money(s.recurringamount || s.amount) %><small class="dx-per">/mo</small></strong></span>
-              </div>
-              <a class="service-compact-action" href="<%= action.href %>"><%= action.label %> <%- icon('arrow') %></a>
-            </article>
-          <% }) %>
-        </div>
       <% } else { %>
-        <div class="dx-table-wrap">
-          <table class="dx-table">
-            <caption class="sr-only"><%= t('dash.activeServices') %></caption>
-            <thead>
-              <tr>
-                <th scope="col"><%= t('col.service') %></th>
-                <th scope="col"><%= t('col.status') %></th>
-                <th scope="col"><%= t('col.renews') %></th>
-                <th scope="col"><%= t('col.price') %></th>
-              </tr>
-            </thead>
-            <tbody id="serviceRows">
-              <% services.forEach(s => { %>
-                <tr<% if (s.id) { %> data-page-link="/services/<%= s.id %>"<% } %>>
-                  <td>
-                    <span class="service-name">
-                      <span class="service-glyph <%= s.status === 'Active' ? 'coral' : 'blue' %>"><%- icon('server') %></span>
-                      <span><strong><%= s.name || s.groupname || t('col.service') %></strong><small><%= s.domain || t('dash.noDomain') %></small></span>
-                    </span>
-                  </td>
-                  <td><span class="dx-pill <%= s.status === 'Active' ? 'ok' : 'bad' %>"><%- icon(s.status === 'Active' ? 'check' : 'alert') %><%= st(s.status) %></span></td>
-                  <td><%= fmtDate(s.nextduedate) %></td>
-                  <td><strong><%= money(s.recurringamount || s.amount) %></strong><small class="dx-per">/mo</small></td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
+        <% const latest = services[0]; const rest = services.slice(1);
+           const latestStatusKey = String(latest.status || '').toLowerCase();
+           const latestIsActive = latestStatusKey === 'active';
+           const latestAction = serviceAction(latest); %>
+        <div class="service-compact-list" id="serviceRows" data-service-count="<%= serviceCount %>">
+          <article class="service-compact-row is-single is-latest">
+            <div class="service-compact-identity">
+              <span class="service-glyph <%= latestIsActive ? 'coral' : 'blue' %>"><%- icon('server') %></span>
+              <span><strong><%= latest.name || latest.groupname || t('col.service') %></strong><small><%= latest.domain || t('dash.noDomain') %></small></span>
+            </div>
+            <div class="service-compact-details">
+              <span class="dx-pill <%= latestIsActive ? 'ok' : (latestStatusKey === 'pending' ? 'due' : 'bad') %>"><%- icon(latestIsActive ? 'check' : 'alert') %><%= st(latest.status) %></span>
+              <span class="service-compact-field"><small><%= t('col.renews') %></small><strong><%= fmtDate(latest.nextduedate) %></strong></span>
+              <span class="service-compact-field service-compact-price"><small><%= t('col.price') %></small><strong><%= money(latest.recurringamount || latest.amount) %><small class="dx-per">/mo</small></strong></span>
+            </div>
+            <div class="service-compact-actions">
+              <a class="service-compact-action" href="<%= latestAction.href %>"><%- icon('server') %><%= latestAction.label %></a>
+              <% if (latest.domain) { %>
+                <a class="service-compact-action" href="https://<%= latest.domain %>" target="_blank" rel="noopener noreferrer"><%- icon('external') %><%= t('dash.visitSite') %></a>
+              <% } %>
+            </div>
+          </article>
         </div>
+        <% if (rest.length) { %>
+          <div class="dx-table-wrap">
+            <table class="dx-table">
+              <caption class="sr-only"><%= t('dash.activeServices') %></caption>
+              <thead>
+                <tr>
+                  <th scope="col"><%= t('col.service') %></th>
+                  <th scope="col"><%= t('col.status') %></th>
+                  <th scope="col"><%= t('col.renews') %></th>
+                  <th scope="col"><%= t('col.price') %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% rest.forEach(s => { %>
+                  <tr<% if (s.id) { %> data-page-link="/services/<%= s.id %>"<% } %>>
+                    <td>
+                      <span class="service-name">
+                        <span class="service-glyph <%= s.status === 'Active' ? 'coral' : 'blue' %>"><%- icon('server') %></span>
+                        <span><strong><%= s.name || s.groupname || t('col.service') %></strong><small><%= s.domain || t('dash.noDomain') %></small></span>
+                      </span>
+                    </td>
+                    <td><span class="dx-pill <%= s.status === 'Active' ? 'ok' : 'bad' %>"><%- icon(s.status === 'Active' ? 'check' : 'alert') %><%= st(s.status) %></span></td>
+                    <td><%= fmtDate(s.nextduedate) %></td>
+                    <td><strong><%= money(s.recurringamount || s.amount) %></strong><small class="dx-per">/mo</small></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
       <% } %>
     </section>
 
