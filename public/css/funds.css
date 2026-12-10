@@ -45,6 +45,17 @@
 .funds-amount{display:block;margin:20px 0 4px;font-size:clamp(44px, 6vw, 60px);line-height:1;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--funds-on-night);overflow-wrap:break-word;min-width:0}
 .funds-billed{font-size:14px;color:var(--funds-on-night-2);font-variant-numeric:tabular-nums}
 
+.funds-amount-label{display:block;margin:24px 0 8px;font-size:13px;font-weight:600;color:var(--funds-on-night-2)}
+.funds-amount-row{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:var(--funds-r-inner);background:var(--funds-night-2);border:1px solid var(--funds-night-line)}
+.funds-amount-prefix{font-size:18px;font-weight:700;color:var(--funds-on-night-2)}
+.funds-amount-input{flex:1;height:100%;border:0;background:transparent;color:var(--funds-on-night);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:0}
+.funds-amount-input:focus{outline:none}
+.funds-amount-input::placeholder{color:var(--funds-on-night-2)}
+.funds-chip-amounts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.funds-chip-amount{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--funds-night-line);background:transparent;color:var(--funds-on-night-2);font-size:13px;font-weight:600}
+.funds-chip-amount:hover{border-color:var(--funds-on-night-2);color:var(--funds-on-night)}
+.funds-chip-amount.is-active{background:var(--funds-accent);border-color:var(--funds-accent);color:var(--funds-on-night)}
+
 .funds-wallet-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:32px;padding-top:20px;border-top:1px solid var(--funds-night-line)}
 .funds-paywith{display:flex;flex-direction:column;gap:8px;min-width:0}
 .funds-paywith-label{font-size:13px;color:var(--funds-on-night-2)}

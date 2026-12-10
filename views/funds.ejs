@@ -18,18 +18,29 @@
     <strong class="funds-amount"><%= price(credit) %></strong>
     <% if (billed) { %><span class="funds-billed"><%= t('cur.billed', { amount: billed }) %></span><% } %>
 
-    <div class="funds-wallet-foot">
-      <div class="funds-paywith">
-        <span class="funds-paywith-label"><%= t('funds.payWith') %></span>
-        <ul class="funds-methods" role="list">
-          <li class="funds-method"><img src="/img/stripe.png" alt="Stripe" width="48" height="20"><span><%= t('funds.methodCard') %></span></li>
-          <li class="funds-method"><img src="/img/bkash.png" alt="" width="22" height="22"><span>bKash</span></li>
-        </ul>
+    <form method="post" action="/funds" class="funds-form">
+      <label class="funds-amount-label" for="funds-amount-input"><%= t('funds.amountLabel') %></label>
+      <div class="funds-amount-row">
+        <span class="funds-amount-prefix" aria-hidden="true"><%= accountCurrency.prefix %></span>
+        <input type="number" id="funds-amount-input" name="amount" class="funds-amount-input" min="50" max="500000" step="1" inputmode="decimal" placeholder="500" required>
       </div>
-      <form method="post" action="/funds" class="funds-form">
+      <div class="funds-chip-amounts" role="group" aria-label="<%= t('funds.amountLabel') %>">
+        <% [500, 1000, 2000, 5000].forEach((n) => { %>
+          <button type="button" class="funds-chip-amount" data-amount="<%= n %>"><%= money(n, accountCurrency.prefix) %></button>
+        <% }) %>
+      </div>
+
+      <div class="funds-wallet-foot">
+        <div class="funds-paywith">
+          <span class="funds-paywith-label"><%= t('funds.payWith') %></span>
+          <ul class="funds-methods" role="list">
+            <li class="funds-method"><img src="/img/stripe.png" alt="Stripe" width="48" height="20"><span><%= t('funds.methodCard') %></span></li>
+            <li class="funds-method"><img src="/img/bkash.png" alt="" width="22" height="22"><span>bKash</span></li>
+          </ul>
+        </div>
         <button type="submit" class="btn red funds-cta"><%= t('funds.cta') %> <%- icon('arrow') %></button>
-      </form>
-    </div>
+      </div>
+    </form>
     <p class="funds-secure"><%- icon('lock') %><span><%= t('pay.secureNote') %></span></p>
   </section>
 
@@ -43,4 +54,16 @@
     <p class="funds-terms"><%- icon('alert') %><span><%= t('funds.nonRefundable') %></span></p>
   </section>
 </div>
+<script>
+  (function () {
+    var input = document.getElementById('funds-amount-input');
+    document.querySelectorAll('.funds-chip-amount').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        input.value = chip.dataset.amount;
+        document.querySelectorAll('.funds-chip-amount').forEach(function (c) { c.classList.toggle('is-active', c === chip); });
+        input.focus();
+      });
+    });
+  })();
+</script>
 <%- include('_foot') %>

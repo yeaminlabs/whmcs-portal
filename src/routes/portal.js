@@ -848,6 +848,14 @@ async function clientCredit(req) {
   return Number(d && d.client && d.client.credit) || 0;
 }
 
+/** Parses a positive amount within [min, max], rounded to cents, or null if invalid. */
+function cleanAmount(v, { min = 1, max = 1000000 } = {}) {
+  const n = Number.parseFloat(v);
+  if (!Number.isFinite(n)) return null;
+  const rounded = Math.round(n * 100) / 100;
+  return rounded >= min && rounded <= max ? rounded : null;
+}
+
 async function renderPay(req, res, invoice, error = null, status = 200) {
   const [allPaymethods, credit, card, bkash] = await Promise.all([
     catalog.paymentMethods(),
@@ -924,9 +932,17 @@ router.get('/funds', async (req, res) => {
 });
 router.post('/funds', async (req, res) => {
   try {
-    res.redirect(303, await ssoRedirect(req.session.clientId, 'clientarea.php?action=addfunds'));
+    const amount = cleanAmount(req.body.amount, { min: 50, max: 500000 });
+    if (!amount) throw new Error(res.locals.t('funds.invalidAmount'));
+    // AddFunds creates a real WHMCS invoice for a credit top-up (same item type
+    // WHMCS's own clientarea.php?action=addfunds page uses); paying it in-app
+    // through the normal invoice-pay flow makes WHMCS credit the client's
+    // account balance exactly as if they had paid through WHMCS directly.
+    const data = await whmcs.call('AddFunds', { clientid: req.session.clientId, description: 'Add Funds', amount: amount.toFixed(2) });
+    if (data.result !== 'success' || !data.invoiceid) throw new Error(data.message || res.locals.t('funds.failed'));
+    res.redirect(303, `/invoices/${data.invoiceid}/pay`);
   } catch (e) {
-    res.render('funds', { title: 'Add Funds', credit: await clientCredit(req), error: e.message === 'SSO_FAILED' ? res.locals.t('err.sso') : e.message });
+    res.render('funds', { title: 'Add Funds', credit: await clientCredit(req), error: e.message });
   }
 });
 router.get('/emails', async (req, res) => {
