@@ -114,9 +114,7 @@ router.post('/login', async (req, res) => {
 router.post('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/login'));
 });
-router.get('/logout', (req, res) => {
-  req.session.destroy(() => res.redirect('/login'));
-});
+router.get('/logout', (req, res) => res.redirect(302, '/'));
 
 // ---- Forget password / reset (token emailed via Mailgun, validated against WHMCS) ----
 router.get('/forgot-password', (req, res) =>

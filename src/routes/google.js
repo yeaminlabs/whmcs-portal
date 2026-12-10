@@ -117,7 +117,7 @@ router.get('/callback', async (req, res) => {
   }
 });
 
-router.get('/disconnect/:tool', requireLogin, (req, res) => {
+router.post('/disconnect/:tool', requireLogin, (req, res) => {
   const tool = req.params.tool;
   gtokens.del(req.session.clientId, tool);
   req.session.flash = { type: 'success', message: 'Google tool disconnected.' };

@@ -27,7 +27,7 @@ const doneCount = tools.filter((tl) => connected.includes(tl.key)).length;
     <% if (on) { %>
       <div class="gc-actions">
         <button type="button" class="gc-link" data-preview="<%= tl.key %>"><%= t('gt.preview') %></button>
-        <a class="gc-btn ghost" href="/google/disconnect/<%= tl.key %>"><%= t('gt.disconnect') %></a>
+        <form method="post" action="/google/disconnect/<%= tl.key %>" class="gc-disconnect-form"><button type="submit" class="gc-btn ghost"><%= t('gt.disconnect') %></button></form>
       </div>
     <% } else { %>
       <div class="gc-actions"><a class="gc-btn" href="/google/connect/<%= tl.key %>"><%= t('gt.connectBtn') %></a></div>
