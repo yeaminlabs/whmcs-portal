@@ -1,36 +1,46 @@
 <%- include('_head') %>
-<% const bc = accountCurrency || displayCurrency; %>
-<div class="pagehead">
+<link rel="stylesheet" href="/css/funds.css">
+<% const billed = billedAs(credit); %>
+<div class="pagehead funds-head">
   <div>
-    <div class="page-eyebrow"><span class="page-icon"><%- icon('wallet') %></span><span class="page-label"><%= t('nav.groupManage') %></span></div>
     <h1><%= t('funds.title') %></h1>
     <p class="sub"><%= t('funds.sub') %></p>
   </div>
 </div>
 <% if (error) { %><p class="alert err" role="alert"><%= error %></p><% } %>
-<div style="max-width:620px">
-  <div class="card funds-card">
-    <span class="funds-label"><%= t('funds.balance') %></span>
+
+<div class="funds-layout">
+  <section class="funds-wallet" aria-labelledby="funds-balance-label">
+    <div class="funds-wallet-top">
+      <span class="funds-wallet-icon" aria-hidden="true"><%- icon('wallet') %></span>
+      <span class="funds-label" id="funds-balance-label"><%= t('funds.balance') %></span>
+    </div>
     <strong class="funds-amount"><%= price(credit) %></strong>
-    <% const b = billedAs(credit); if (b) { %><small class="cell-sub"><%= t('cur.billed', { amount: b }) %></small><% } %>
-    <p class="sub"><%= t('funds.how') %></p>
-    <form method="post" action="/funds"><button type="submit" class="btn red"><%= t('funds.cta') %> <%- icon('arrow') %></button></form>
-    <p class="sum-secure"><%- icon('lock') %><%= t('pay.secureNote') %></p>
-  </div>
-  <div class="info-box" style="margin-top:4px">
-    <%- icon('info') %>
-    <div class="info-box-body">
-      <strong>How credit works</strong>
-      <p>Account credit is applied automatically to your next invoice. Any remaining balance stays on your account for future use. Funds are non-refundable.</p>
+    <% if (billed) { %><span class="funds-billed"><%= t('cur.billed', { amount: billed }) %></span><% } %>
+
+    <div class="funds-wallet-foot">
+      <div class="funds-paywith">
+        <span class="funds-paywith-label"><%= t('funds.payWith') %></span>
+        <ul class="funds-methods" role="list">
+          <li class="funds-method"><img src="/img/stripe.png" alt="Stripe" width="48" height="20"><span><%= t('funds.methodCard') %></span></li>
+          <li class="funds-method"><img src="/img/bkash.png" alt="" width="22" height="22"><span>bKash</span></li>
+        </ul>
+      </div>
+      <form method="post" action="/funds" class="funds-form">
+        <button type="submit" class="btn red funds-cta"><%= t('funds.cta') %> <%- icon('arrow') %></button>
+      </form>
     </div>
-  </div>
-  <div class="card" style="margin-top:12px">
-    <h2 style="margin-top:0">Payment Methods</h2>
-    <div class="funds-methods">
-      <div class="funds-method"><img src="/img/stripe.png" alt="Stripe" style="width:56px;height:24px;object-fit:contain"><span>Card</span></div>
-      <div class="funds-method"><img src="/img/bkash.png" alt="bKash" style="width:32px;height:32px;object-fit:contain"><span>bKash</span></div>
-      <div class="funds-method"><%- icon('lock') %><span>Secure</span></div>
-    </div>
-  </div>
+    <p class="funds-secure"><%- icon('lock') %><span><%= t('pay.secureNote') %></span></p>
+  </section>
+
+  <section class="funds-how" aria-labelledby="funds-how-title">
+    <h2 id="funds-how-title"><%= t('funds.howTitle') %></h2>
+    <ol class="funds-steps">
+      <li><span class="funds-step-n" aria-hidden="true">1</span><p><%= t('funds.step1') %></p></li>
+      <li><span class="funds-step-n" aria-hidden="true">2</span><p><%= t('funds.step2') %></p></li>
+      <li><span class="funds-step-n" aria-hidden="true">3</span><p><%= t('funds.step3') %></p></li>
+    </ol>
+    <p class="funds-terms"><%- icon('alert') %><span><%= t('funds.nonRefundable') %></span></p>
+  </section>
 </div>
 <%- include('_foot') %>

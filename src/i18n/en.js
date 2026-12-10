@@ -363,6 +363,13 @@ module.exports = {
   'funds.balance': 'Current credit balance',
   'funds.how': 'Choose the amount and payment method on the next page. Credit is added as soon as the payment clears.',
   'funds.cta': 'Add funds',
+  'funds.payWith': 'Pay with',
+  'funds.methodCard': 'Card',
+  'funds.howTitle': 'How credit works',
+  'funds.step1': 'Choose the amount and payment method on the next page.',
+  'funds.step2': 'Credit is added as soon as the payment clears.',
+  'funds.step3': 'Account credit is applied automatically to your next invoice. Any remaining balance stays on your account for future use.',
+  'funds.nonRefundable': 'Funds are non-refundable.',
 
   'sec.title': 'Security',
   'sec.sub': 'Change the password you use to sign in.',

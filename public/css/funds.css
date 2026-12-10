@@ -1,0 +1,90 @@
+/* Hallmark · v2.0.0 · redesign: full · scope: app · shape: app screen · theme: brand (SNBD red #BE3045, warm ink, Inter) · signature: the credit balance as a dark wallet, with the way to pay beside the action */
+/* critique: the old page stacked three boxes of three widths, hid the payment methods under the fold, padded an empty icon slot and listed "Secure" as a method; now one wallet holds balance, methods and action, and the explainer is the real three-step sequence */
+/* Hallmark · dropped the "Manage" eyebrow (Floor 9) and the "Secure" method tile (not a payment method; its meaning lives in the secure note) */
+
+:root{
+  --funds-night: var(--night, #30292E);
+  --funds-night-2: var(--night-2, #3A3238);
+  --funds-on-night: #F8F6F2;
+  --funds-on-night-2: rgba(248, 246, 242, .72);
+  --funds-night-line: rgba(248, 246, 242, .14);
+  --funds-chip: var(--surface, #FFFFFF);
+  --funds-accent: var(--red, #BE3045);
+  --funds-accent-hover: var(--red-hover, #A1263A);
+  --funds-ink: var(--ink, #30292E);
+  --funds-muted: var(--g600, #685F65);
+  --funds-line: var(--line, #E1DAD4);
+  --funds-surface: var(--surface, #FFFFFF);
+  --funds-soft: var(--surface2, #F8F6F2);
+  --funds-warn: var(--warn, #8A550F);
+  --funds-warn-bg: var(--warn-bg, #FFF3D9);
+  --funds-warn-line: var(--warn-line, #F2D9A8);
+  --funds-shadow: 0 1px 2px rgba(48, 41, 46, .06), 0 18px 40px -24px rgba(48, 41, 46, .45);
+  --funds-r: 18px;
+  --funds-r-inner: 10px;
+  --funds-dur: .18s;
+  --funds-ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+/* ── Head ───────────────────────────────────────────────────────────────── */
+.funds-head{margin:0 0 28px}
+.funds-head h1{margin:0 0 8px;text-wrap:balance;font-size:26px;letter-spacing:-.025em;overflow-wrap:break-word;min-width:0}
+.funds-head .sub{margin:0;max-width:60ch;color:var(--funds-muted)}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+.funds-layout{display:grid;grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr);gap:24px;align-items:start;max-width:1080px}
+@media (max-width: 900px){.funds-layout{grid-template-columns:minmax(0, 1fr)}}
+
+/* ── Wallet (signature) ─────────────────────────────────────────────────── */
+.funds-wallet{position:relative;display:flex;flex-direction:column;padding:28px 32px 24px;border-radius:var(--funds-r);background:var(--funds-night);color:var(--funds-on-night);box-shadow:var(--funds-shadow);overflow:hidden;isolation:isolate}
+.funds-wallet::after{content:"";position:absolute;inset:auto -80px -120px auto;width:320px;height:320px;border-radius:50%;background:var(--funds-night-2);z-index:-1}
+.funds-wallet-top{display:flex;align-items:center;gap:12px}
+.funds-wallet-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--funds-night-line);color:var(--funds-on-night)}
+.funds-wallet-icon .ico{width:17px;height:17px}
+.funds-label{font-size:14px;font-weight:500;color:var(--funds-on-night-2)}
+.funds-amount{display:block;margin:20px 0 4px;font-size:clamp(44px, 6vw, 60px);line-height:1;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--funds-on-night);overflow-wrap:break-word;min-width:0}
+.funds-billed{font-size:14px;color:var(--funds-on-night-2);font-variant-numeric:tabular-nums}
+
+.funds-wallet-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:32px;padding-top:20px;border-top:1px solid var(--funds-night-line)}
+.funds-paywith{display:flex;flex-direction:column;gap:8px;min-width:0}
+.funds-paywith-label{font-size:13px;color:var(--funds-on-night-2)}
+.funds-wallet .funds-methods{display:flex;gap:8px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
+.funds-wallet .funds-method{display:inline-flex;flex-direction:row;align-items:center;gap:8px;height:38px;padding:0 16px 0 12px;border:0;border-radius:var(--funds-r-inner);background:var(--funds-chip);color:var(--funds-ink);font-size:13px;font-weight:600;text-align:left;white-space:nowrap}
+.funds-wallet .funds-method img{display:block;flex:none;object-fit:contain}
+.funds-wallet .funds-method img[src*="stripe"]{width:44px;height:18px}
+.funds-wallet .funds-method img[src*="bkash"]{width:24px;height:24px}
+
+.funds-form{margin:0}
+.funds-cta{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 24px;border-radius:12px;font-size:15px;font-weight:700;background:var(--funds-accent);color:var(--funds-on-night);transition:background-color var(--funds-dur) var(--funds-ease), transform var(--funds-dur) var(--funds-ease)}
+.funds-cta .ico{width:16px;height:16px;transition:transform var(--funds-dur) var(--funds-ease)}
+.funds-cta:hover{background:var(--funds-accent-hover);transform:translateY(-1px)}
+.funds-cta:hover .ico{transform:translateX(3px)}
+.funds-cta:active{transform:translateY(0)}
+.funds-cta:focus-visible{outline:2px solid var(--funds-on-night);outline-offset:3px;transition:none}
+
+.funds-secure{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-size:12px;color:var(--funds-on-night-2)}
+.funds-secure .ico{width:13px;height:13px;flex:none}
+
+/* ── How credit works ───────────────────────────────────────────────────── */
+.funds-how{padding:28px 28px 24px;border:1px solid var(--funds-line);border-radius:var(--funds-r);background:var(--funds-surface)}
+.funds-how h2{margin:0 0 20px;text-wrap:balance;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--funds-ink)}
+.funds-steps{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.funds-steps li{position:relative;display:grid;grid-template-columns:28px minmax(0, 1fr);gap:16px;padding:0 0 20px}
+.funds-steps li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:4px;width:2px;background:var(--funds-line)}
+.funds-step-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--funds-soft);border:1px solid var(--funds-line);font-size:13px;font-weight:700;color:var(--funds-ink);font-variant-numeric:tabular-nums}
+.funds-steps p{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--funds-muted)}
+.funds-terms{display:flex;align-items:center;gap:8px;margin:4px 0 0;padding:12px;border-radius:var(--funds-r-inner);background:var(--funds-warn-bg);border:1px solid var(--funds-warn-line);font-size:13px;font-weight:600;color:var(--funds-warn)}
+.funds-terms .ico{width:15px;height:15px;flex:none}
+
+/* ── Small screens ──────────────────────────────────────────────────────── */
+@media (max-width: 560px){
+  .funds-wallet{padding:24px 20px 20px}
+  .funds-wallet-foot{flex-direction:column;align-items:stretch}
+  .funds-cta{width:100%;justify-content:center}
+  .funds-how{padding:24px 20px 20px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .funds-cta,.funds-cta .ico{transition:none}
+  .funds-cta:hover,.funds-cta:hover .ico{transform:none}
+}
