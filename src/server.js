@@ -2,6 +2,7 @@
 
 const express = require('express');
 const session = require('express-session');
+const SqliteStore = require('./lib/sqlite-session-store');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
@@ -94,6 +95,7 @@ if (fs.existsSync(reactIndex)) {
 }
 
 app.use(session({
+  store: new SqliteStore(),
   secret: config.sessionSecret,
   resave: false,
   saveUninitialized: false,
