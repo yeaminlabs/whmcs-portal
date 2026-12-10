@@ -1,51 +1,115 @@
-/* Uptime monitor: a quiet, data-first surface within the client area. */
-.uptime-pagehead{margin-bottom:24px}
-.uptime-pagehead .sub{max-width:62ch;margin-top:8px}
-.uptime-add{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px 24px 24px;box-shadow:var(--shadow);margin:0 0 24px}
-.uptime-section-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.uptime-section-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--red-50);color:var(--red)}
-.uptime-section-icon .ico{width:18px;height:18px}
-.uptime-section-heading h2{margin:0;font-size:18px;letter-spacing:-.015em}
-.uptime-section-heading p{margin:2px 0 0;color:var(--g500);font-size:13px}
-.uptime-form{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(240px,1.5fr) minmax(120px,.55fr) auto;align-items:end;gap:12px}
-.uptime-form label{margin:0;gap:7px}
-.uptime-label{font-size:12px;font-weight:700;color:var(--g700);letter-spacing:.04em}
-.uptime-form input,.uptime-form select{height:44px;box-shadow:none;border-color:var(--g300)}
-.uptime-form input:focus,.uptime-form select:focus{box-shadow:0 0 0 4px rgba(208,2,27,.12)}
-.uptime-add-btn{height:44px;white-space:nowrap;padding-inline:18px}
-.uptime-add-btn.btn-dark{background:var(--ink);color:#fff}
-.uptime-add-btn.btn-dark:hover:not(:disabled){background:#111}
-.uptime-add-btn .ico,.uptime-actions .ico{width:15px;height:15px}
-.uptime-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
-.uptime-card{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);transition:border-color .18s,box-shadow .18s,transform .18s var(--ease)}
-.uptime-card:hover{border-color:var(--red-200);box-shadow:var(--shadow-lg);transform:translateY(-2px)}
-.uptime-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 18px}
-.uptime-card-header h2{margin:0 0 5px;font-size:18px;line-height:1.25;color:var(--ink)}
-.uptime-url{display:flex;align-items:center;gap:4px;min-width:0;color:var(--g500);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+/* Uptime monitor — redesigned with status color system, history bar, clear hierarchy */
+
+/* ── Page head ──────────────────────────────────────────────────────────────── */
+.uptime-pagehead{margin-bottom:28px}
+.uptime-pagehead h1{font-size:24px;font-weight:800;letter-spacing:-.03em}
+.uptime-pagehead .sub{max-width:60ch;margin-top:6px;color:var(--g500);line-height:1.6}
+
+/* ── Add monitor — collapsible disclosure ──────────────────────────────────── */
+.uptime-add{background:#fff;border:1px solid var(--g200);border-radius:16px;box-shadow:0 1px 3px rgba(16,24,40,.05);margin:0 0 28px;overflow:hidden}
+.uptime-add-toggle{display:flex;align-items:center;gap:10px;padding:16px 22px;cursor:pointer;font-size:14px;font-weight:700;color:var(--ink);list-style:none;user-select:none;transition:background .15s}
+.uptime-add-toggle::-webkit-details-marker{display:none}
+.uptime-add-toggle:hover{background:var(--g50)}
+.uptime-add-toggle-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--red-50);color:var(--red);flex:none}
+.uptime-add-toggle-icon .ico{width:16px;height:16px}
+.uptime-add-chevron{margin-left:auto;color:var(--g400);transition:transform .2s}
+.uptime-add-chevron .ico{width:14px;height:14px}
+.uptime-add[open] .uptime-add-chevron{transform:rotate(90deg)}
+.uptime-form{display:grid;grid-template-columns:minmax(140px,.8fr) minmax(220px,1.5fr) minmax(110px,.5fr) auto;align-items:end;gap:14px;padding:0 22px 22px;border-top:1px solid var(--g100)}
+.uptime-form label{margin:0;display:flex;flex-direction:column;gap:6px}
+.uptime-label{font-size:12px;font-weight:700;color:var(--g600);letter-spacing:.03em}
+.uptime-form input,.uptime-form select{height:44px;padding:0 14px;border:1.5px solid var(--g200);border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;box-shadow:none}
+.uptime-form input:focus,.uptime-form select:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(208,2,27,.1)}
+.uptime-add-btn{height:44px;white-space:nowrap;padding:0 20px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,transform .15s}
+.uptime-add-btn:hover{background:#1a1a1a;transform:translateY(-1px)}
+.uptime-add-btn .ico{width:15px;height:15px}
+
+/* ── Empty state ───────────────────────────────────────────────────────────── */
+.uptime-empty{text-align:center;padding:64px 24px;background:#fff;border:1px solid var(--g200);border-radius:16px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+.uptime-empty-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 16px;border-radius:14px;background:var(--g50);border:1px solid var(--g200);color:var(--g500)}
+.uptime-empty-icon .ico{width:24px;height:24px}
+.uptime-empty h3{margin:0 0 6px;color:var(--ink);font-size:17px;font-weight:700}
+.uptime-empty p{margin:0;color:var(--g500);max-width:36ch;margin-inline:auto;line-height:1.5}
+
+/* ── Monitor list — stacked, not grid ──────────────────────────────────────── */
+.uptime-list{display:flex;flex-direction:column;gap:16px}
+
+/* ── Monitor card ──────────────────────────────────────────────────────────── */
+.uptime-card{background:#fff;border:1px solid var(--g200);border-radius:16px;padding:0;box-shadow:0 1px 3px rgba(16,24,40,.05);overflow:hidden;transition:box-shadow .2s,border-color .2s}
+.uptime-card:hover{box-shadow:0 4px 16px -6px rgba(16,24,40,.12);border-color:var(--g300)}
+
+/* Status-tinted top border */
+.uptime-card.is-up{border-top:3px solid var(--ok)}
+.uptime-card.is-down{border-top:3px solid var(--bad)}
+.uptime-card.is-unknown{border-top:3px solid var(--g400)}
+
+/* ── Card top row: identity + badge ────────────────────────────────────────── */
+.uptime-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 22px 0}
+.uptime-card-identity{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.uptime-status-dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:7px}
+.uptime-status-dot.is-up{background:var(--ok);box-shadow:0 0 0 3px rgba(6,118,71,.15)}
+.uptime-status-dot.is-down{background:var(--bad);box-shadow:0 0 0 3px rgba(180,35,24,.15)}
+.uptime-status-dot.is-unknown{background:var(--g400);box-shadow:0 0 0 3px rgba(152,162,179,.15)}
+.uptime-card-identity h2{margin:0 0 2px;font-size:16px;font-weight:700;color:var(--ink);line-height:1.3}
+.uptime-url{display:block;color:var(--g500);font-size:13px;line-height:1.4;overflow-wrap:anywhere;transition:color .15s}
 .uptime-url:hover{color:var(--red)}
-.uptime-url .ico{width:13px;height:13px;flex:none}
-.uptime-badge{display:inline-flex;align-items:center;gap:6px;flex:none;padding:5px 10px;font-size:11px;font-weight:700;text-transform:capitalize;border-radius:999px}
-.uptime-badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
-.uptime-badge.is-up{color:#fff;background:var(--ok)}
-.uptime-badge.is-down{color:#fff;background:var(--bad)}
-.uptime-badge.is-unknown{color:#fff;background:var(--g600)}
-.uptime-metrics{list-style:none;margin:0;padding:14px 0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);display:grid;gap:11px}
-.uptime-metrics li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;color:var(--g600);font-size:13px}
-.uptime-metrics li span{min-width:0}
-.uptime-metrics li span .ico{width:12px;height:12px;flex:none;color:var(--ok);margin-right:6px}
-.uptime-metrics li b{color:var(--ink);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.uptime-error{color:var(--bad)!important;font-size:12px!important;overflow-wrap:anywhere}
-.uptime-actions{display:flex;gap:8px;margin-top:16px}
-.uptime-actions form{display:flex;flex:1}
-.uptime-actions button{width:auto;min-height:34px;padding-inline:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:600;border-radius:8px;cursor:pointer}
-.uptime-actions button:hover{border-color:var(--g400);background:#fafafa}
-.uptime-delete{color:var(--bad)!important}
-.uptime-delete:hover{color:var(--bad)!important;background:var(--bad-bg)!important;border-color:var(--bad-line)!important}
-.uptime-empty{margin-top:0;padding:56px 20px}
-.uptime-empty-icon{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 14px;border-radius:12px;background:var(--g100);color:var(--g500)}
-.uptime-empty-icon .ico{width:21px;height:21px}
-.uptime-empty h3{margin:0 0 6px;color:var(--ink);font-size:17px}
-.uptime-empty p{margin:0;color:var(--g600)}
-@media(max-width:760px){.uptime-form{grid-template-columns:1fr 1fr}.uptime-url-field{grid-column:1/-1}.uptime-add-btn{width:100%}}
-@media(max-width:480px){.uptime-add{padding:18px}.uptime-form{grid-template-columns:1fr}.uptime-url-field{grid-column:auto}.uptime-card-header{flex-direction:column}.uptime-badge{align-self:flex-start}.uptime-actions{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){.uptime-card{transition:none}.uptime-card:hover{transform:none}}
+
+/* ── Status badge ──────────────────────────────────────────────────────────── */
+.uptime-badge{display:inline-flex;align-items:center;flex:none;padding:4px 12px;font-size:11px;font-weight:700;text-transform:capitalize;border-radius:999px;letter-spacing:.02em}
+.uptime-badge.is-up{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-line)}
+.uptime-badge.is-down{color:var(--bad);background:var(--bad-bg);border:1px solid var(--bad-line)}
+.uptime-badge.is-unknown{color:var(--g600);background:var(--g50);border:1px solid var(--g200)}
+
+/* ── History bar — recent checks as ticks ──────────────────────────────────── */
+.uptime-history{display:flex;align-items:stretch;gap:2px;height:24px;padding:14px 22px 0}
+.uptime-tick{flex:1;min-width:0;border-radius:3px;transition:opacity .15s}
+.uptime-tick.tick-up{background:var(--ok-line,#abefc6)}
+.uptime-tick.tick-down{background:var(--bad-line,#fecdca)}
+.uptime-tick:hover{opacity:.7}
+
+/* ── Stats row ─────────────────────────────────────────────────────────────── */
+.uptime-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:16px 22px 0;background:var(--g100);border-radius:10px;overflow:hidden}
+.uptime-stat{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:#fff}
+.uptime-stat:first-child{border-radius:10px 0 0 10px}
+.uptime-stat:last-child{border-radius:0 10px 10px 0}
+.uptime-stat-label{font-size:11px;font-weight:600;color:var(--g500);letter-spacing:.03em}
+.uptime-stat-value{font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.uptime-stat-value.stat-ok{color:var(--ok)}
+.uptime-stat-value.stat-warn{color:var(--warn)}
+
+/* ── Error row ─────────────────────────────────────────────────────────────── */
+.uptime-error-row{margin:12px 22px 0;padding:10px 14px;background:var(--bad-bg);border:1px solid var(--bad-line);border-radius:8px;font-size:12px;color:var(--bad);font-weight:500;overflow-wrap:anywhere;line-height:1.4}
+
+/* ── Actions ───────────────────────────────────────────────────────────────── */
+.uptime-actions{display:flex;gap:8px;padding:16px 22px 20px}
+.uptime-actions form{display:flex}
+.uptime-check-btn{height:36px;padding:0 16px;border:1px solid var(--g200);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.uptime-check-btn:hover{border-color:var(--g300);background:var(--g50)}
+.uptime-check-btn .ico{width:14px;height:14px}
+.uptime-delete-btn{height:36px;padding:0 16px;border:1px solid var(--g200);border-radius:8px;background:#fff;color:var(--bad);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.uptime-delete-btn:hover{background:var(--bad-bg);border-color:var(--bad-line)}
+
+/* ── Responsive ────────────────────────────────────────────────────────────── */
+@media(max-width:760px){
+  .uptime-form{grid-template-columns:1fr 1fr}
+  .uptime-url-field{grid-column:1/-1}
+  .uptime-add-btn{width:100%}
+  .uptime-stats{grid-template-columns:1fr}
+  .uptime-stat{border-radius:0!important}
+  .uptime-stat:first-child{border-radius:10px 10px 0 0!important}
+  .uptime-stat:last-child{border-radius:0 0 10px 10px!important}
+}
+@media(max-width:480px){
+  .uptime-form{grid-template-columns:1fr}
+  .uptime-url-field{grid-column:auto}
+  .uptime-card-top{flex-direction:column;gap:10px}
+  .uptime-badge{align-self:flex-start}
+  .uptime-actions{flex-direction:column}
+  .uptime-actions form{flex:1}
+  .uptime-check-btn,.uptime-delete-btn{width:100%;justify-content:center}
+  .uptime-history{height:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  .uptime-card{transition:none}
+  .uptime-card:hover{transform:none}
+}

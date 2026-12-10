@@ -1,11 +1,12 @@
 <%- include('_head') %>
 <div class="pagehead uptime-pagehead"><div><h1><%= t('up.title') %></h1><p class="sub"><%= t('up.sub') %></p></div></div>
 
-<section class="uptime-add" aria-labelledby="uptime-add-title">
-  <div class="uptime-section-heading">
-    <div class="uptime-section-icon" aria-hidden="true"><%- icon('plus') %></div>
-    <div><h2 id="uptime-add-title"><%= t('up.addTitle') %></h2><p><%= t('up.note') %></p></div>
-  </div>
+<details class="uptime-add" <% if (!monitors.length) { %>open<% } %>>
+  <summary class="uptime-add-toggle">
+    <span class="uptime-add-toggle-icon" aria-hidden="true"><%- icon('plus') %></span>
+    <span><%= t('up.addTitle') %></span>
+    <span class="uptime-add-chevron" aria-hidden="true"><%- icon('chev') %></span>
+  </summary>
   <form method="post" action="/uptime/add" class="uptime-form">
     <label><span class="uptime-label"><%= t('up.name') %></span><input name="name" required placeholder="My site"></label>
     <label class="uptime-url-field"><span class="uptime-label"><%= t('up.url') %></span><input name="url" required placeholder="https://example.com"></label>
@@ -17,26 +18,59 @@
         <option value="3600">1 hour</option>
       </select>
     </label>
-    <button type="submit" class="btn uptime-add-btn btn-dark"><%- icon('plus') %><%= t('up.add') %></button>
+    <button type="submit" class="btn uptime-add-btn"><%- icon('plus') %><%= t('up.add') %></button>
   </form>
-</section>
+</details>
 
 <% if (!monitors.length) { %>
-  <div class="ui-empty uptime-empty"><div class="uptime-empty-icon" aria-hidden="true"><%- icon('activity') %></div><h3><%= t('up.emptyTitle') %></h3><p><%= t('up.emptyText') %></p></div>
+  <div class="uptime-empty"><div class="uptime-empty-icon" aria-hidden="true"><%- icon('activity') %></div><h3><%= t('up.emptyTitle') %></h3><p><%= t('up.emptyText') %></p></div>
 <% } else { %>
-  <div class="uptime-grid">
+  <div class="uptime-list">
     <% monitors.forEach(m => { %>
-    <article class="uptime-card">
-      <header class="uptime-card-header"><div><h2><%= m.name %></h2><a class="uptime-url" href="<%= m.url %>" target="_blank" rel="noreferrer"><%= m.url %><%- icon('external') %></a></div><span class="uptime-badge <%= m.last_status === 'up' ? 'is-up' : m.last_status === 'down' ? 'is-down' : 'is-unknown' %>"><i aria-hidden="true"></i><%= m.last_status %></span></header>
-      <ul class="uptime-metrics">
-        <li><span><%- icon('check') %><%= t('up.uptime24') %></span><b><%= m.uptime24 === null ? '—' : m.uptime24 + '%' %></b></li>
-        <li><span><%- icon('check') %><%= t('up.lastMs') %></span><b><%= m.last_ms ? m.last_ms + ' ms' : '—' %></b></li>
-        <li><span><%- icon('check') %><%= t('up.lastChecked') %></span><b><%= m.last_checked ? new Date(m.last_checked).toLocaleString() : '—' %></b></li>
-        <% if (m.last_error) { %><li class="uptime-error"><span><%= m.last_error %></span></li><% } %>
-      </ul>
+    <% const statusClass = m.last_status === 'up' ? 'is-up' : m.last_status === 'down' ? 'is-down' : 'is-unknown'; %>
+    <article class="uptime-card <%= statusClass %>">
+      <div class="uptime-card-top">
+        <div class="uptime-card-identity">
+          <span class="uptime-status-dot <%= statusClass %>" aria-hidden="true"></span>
+          <div>
+            <h2><%= m.name %></h2>
+            <a class="uptime-url" href="<%= m.url %>" target="_blank" rel="noreferrer"><%= m.url %></a>
+          </div>
+        </div>
+        <span class="uptime-badge <%= statusClass %>"><%= m.last_status %></span>
+      </div>
+
+      <% if (m.recent && m.recent.length) { %>
+      <div class="uptime-history" aria-label="Recent checks">
+        <% const checks = m.recent.slice().reverse(); %>
+        <% checks.forEach(c => { %>
+        <span class="uptime-tick <%= c.status === 'up' ? 'tick-up' : 'tick-down' %>" title="<%= c.status === 'up' ? 'Up' : 'Down' %> · <%= c.ms ? c.ms + 'ms' : '' %> · <%= new Date(c.checked_at).toLocaleString() %>"></span>
+        <% }) %>
+      </div>
+      <% } %>
+
+      <div class="uptime-stats">
+        <div class="uptime-stat">
+          <span class="uptime-stat-label"><%= t('up.uptime24') %></span>
+          <span class="uptime-stat-value<%= m.uptime24 !== null && m.uptime24 < 100 ? ' stat-warn' : '' %><%= m.uptime24 !== null && m.uptime24 >= 100 ? ' stat-ok' : '' %>"><%= m.uptime24 === null ? '—' : m.uptime24 + '%' %></span>
+        </div>
+        <div class="uptime-stat">
+          <span class="uptime-stat-label"><%= t('up.lastMs') %></span>
+          <span class="uptime-stat-value"><%= m.last_ms ? m.last_ms + ' ms' : '—' %></span>
+        </div>
+        <div class="uptime-stat">
+          <span class="uptime-stat-label"><%= t('up.lastChecked') %></span>
+          <span class="uptime-stat-value"><%= m.last_checked ? new Date(m.last_checked).toLocaleString() : '—' %></span>
+        </div>
+      </div>
+
+      <% if (m.last_error) { %>
+      <div class="uptime-error-row"><%= m.last_error %></div>
+      <% } %>
+
       <div class="uptime-actions">
-        <form method="post" action="/uptime/<%= m.id %>/check"><button type="submit" class="btn ghost"><%- icon('refresh') %><%= t('up.checkNow') %></button></form>
-        <form method="post" action="/uptime/<%= m.id %>/delete" onsubmit="return confirm('<%= t('up.confirmDelete') %>')"><button type="submit" class="btn ghost uptime-delete"><%= t('up.delete') %></button></form>
+        <form method="post" action="/uptime/<%= m.id %>/check"><button type="submit" class="btn uptime-check-btn"><%- icon('refresh') %><%= t('up.checkNow') %></button></form>
+        <form method="post" action="/uptime/<%= m.id %>/delete" onsubmit="return confirm('<%= t('up.confirmDelete') %>')"><button type="submit" class="btn uptime-delete-btn"><%= t('up.delete') %></button></form>
       </div>
     </article>
     <% }) %>
