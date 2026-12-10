@@ -128,7 +128,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
           <div class="sum-pricing" id="sum-pricing">
             <div class="sum-shimmer" aria-hidden="true"></div>
             <dl class="sum-list">
-              <div><dt id="sum-cycle"><%= st(selected.label) %></dt><dd id="sum-price"><%= money(selected.price, prefix) %></dd></div>
+              <div><dt id="sum-cycle"><%= st(selected.label) %></dt><dd><s id="sum-price-original" class="sum-original" hidden></s> <span id="sum-price"><%= money(selected.price, prefix) %></span></dd></div>
               <div id="sum-domain-row" hidden><dt id="sum-domain-label"><%= t('col.domain') %></dt><dd id="sum-domain">—</dd></div>
               <div id="sum-setup-row"<% if (!selected.setup) { %> hidden<% } %>><dt><%= t('conf.setup') %></dt><dd id="sum-setup"><%= money(selected.setup, prefix) %></dd></div>
               <div id="sum-promo-row" class="sum-promo" hidden><dt id="sum-promo-label"></dt><dd id="sum-promo"></dd></div>
@@ -180,16 +180,16 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
     pointNs: t('conf.pointNs'), checkFail: t('conf.checkFail'), placing: t('conf.placing'),
     promoRow: t('conf.promoRow'), promoApplied: t('conf.promoApplied'), promoAtCheckout: t('conf.promoAtCheckout'),
   }) %>;
-  let promo = null;
+  let promo = <%- promoData ? JSON.stringify(promoData).replace(/</g, '\\u003c') : 'null' %>;
   function promoDiscount(subtotal, setup) {
-    if (!promo || promo.unverified) return { amount: 0, label: I18N.promoAtCheckout };
-    const pct = promo.type.toLowerCase().includes('percent');
+    if (!promo || promo.unverified) return { amount: 0, label: I18N.promoAtCheckout, pct: null };
+    const isPct = promo.type.toLowerCase().includes('percent');
     const fixed = promo.type.toLowerCase().includes('fixed');
     const free = promo.type.toLowerCase().includes('free') || promo.type.toLowerCase().includes('setup');
-    if (pct) { const amount = Math.min(subtotal, subtotal * promo.value / 100); return { amount, label: '−' + fmt(amount) }; }
-    if (fixed) { const amount = Math.min(subtotal, promo.value); return { amount, label: '−' + fmt(amount) }; }
-    if (free) { const amount = Math.min(subtotal, setup); return { amount, label: '−' + fmt(amount) }; }
-    return { amount: 0, label: I18N.promoAtCheckout };
+    if (isPct) { const amount = Math.min(subtotal, subtotal * promo.value / 100); return { amount, label: '−' + fmt(amount), pct: promo.value }; }
+    if (fixed) { const amount = Math.min(subtotal, promo.value); return { amount, label: '−' + fmt(amount), pct: null }; }
+    if (free) { const amount = Math.min(subtotal, setup); return { amount, label: '−' + fmt(amount), pct: null }; }
+    return { amount: 0, label: I18N.promoAtCheckout, pct: null };
   }
   const fill = (s, v) => s.replace(/{(\w+)}/g, (m, k) => (v[k] == null ? m : v[k]));
   const form = document.getElementById('cart');
@@ -241,8 +241,20 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
     const promoRow = $('sum-promo-row');
     promoRow.hidden = !promo;
     if (promo) {
-      $('sum-promo-label').textContent = fill(I18N.promoRow, { code: promo.code });
+      const pctBadge = discount.pct != null ? ' (' + discount.pct + '% off)' : '';
+      $('sum-promo-label').textContent = fill(I18N.promoRow, { code: promo.code }) + pctBadge;
       $('sum-promo').textContent = discount.label;
+    }
+    const origEl = $('sum-price-original');
+    if (origEl) {
+      if (promo && discount.amount > 0) {
+        origEl.textContent = fmt(price);
+        origEl.hidden = false;
+        $('sum-price').classList.add('has-discount');
+      } else {
+        origEl.hidden = true;
+        $('sum-price').classList.remove('has-discount');
+      }
     }
     if (billing) {
       const b = billing.cycles[c] || { price: 0, setup: 0 };
@@ -352,6 +364,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
     });
   }
   periodSelect.addEventListener('change', update);
+  if (promo) showPromoFeedback(fill(I18N.promoApplied, { code: promo.code }), 'ok');
   update();
 })();
 </script>

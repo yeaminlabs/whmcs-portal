@@ -154,9 +154,15 @@ async function renderConfigure(req, res, { form = {}, error = null, status = 200
     cycles: Object.fromEntries(billFound.product.pricing.cycles.map((c) => [c.id, { price: c.price, setup: c.setup }])),
     tlds: billTlds || {},
   } : null;
+  let promoData = null;
+  if (form.promocode) {
+    try {
+      promoData = await validatePromoCode(res.locals.t, form.promocode);
+    } catch (_) { /* invalid code — ignore on reload */ }
+  }
   res.status(status).render('store-configure', {
     title: 'Order Services', group: found.group, product: found.product,
-    paymethods: methods, tlds, billing, form: withoutSecrets(form), error,
+    paymethods: methods, tlds, billing, form: withoutSecrets(form), error, promoData,
   });
 }
 
