@@ -298,6 +298,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
         status.className = 'domain-status bad';
         status.textContent = err.message || I18N.checkFail;
       }
+      update();
     });
   }
   // Order only creates on checkout submit — coupon Apply never triggers this.
