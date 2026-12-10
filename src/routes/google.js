@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const express = require('express');
 const axios = require('axios');
 const countries = require('i18n-iso-countries');
@@ -65,7 +66,7 @@ function portalUrl() {
   return process.env.PORTAL_URL || 'https://app.snbdhost.com';
 }
 
-function authUrl(clientId, tool) {
+function authUrl(nonce, tool) {
   const params = new URLSearchParams({
     client_id: config.googleClientId,
     redirect_uri: portalUrl() + '/google/callback',
@@ -73,7 +74,7 @@ function authUrl(clientId, tool) {
     response_type: 'code',
     access_type: 'offline',
     prompt: 'consent',
-    state: JSON.stringify({ clientId, tool }),
+    state: nonce,
   });
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + params;
 }
@@ -83,7 +84,9 @@ router.get('/connect/:tool', requireLogin, (req, res) => {
   if (!['analytics', 'searchconsole'].includes(tool)) {
     return res.status(400).render('error', { title: 'Error', message: 'Unknown tool.', back: '/' });
   }
-  res.redirect(authUrl(req.session.clientId, tool));
+  const nonce = crypto.randomBytes(24).toString('hex');
+  req.session.oauthNonce = { nonce, tool, clientId: req.session.clientId, exp: Date.now() + 10 * 60 * 1000 };
+  res.redirect(authUrl(nonce, tool));
 });
 
 router.get('/callback', async (req, res) => {
@@ -91,11 +94,12 @@ router.get('/callback', async (req, res) => {
   if (!code || !state) {
     return res.status(400).render('error', { title: 'Error', message: 'Missing OAuth parameters.', back: '/' });
   }
-  let parsed;
-  try { parsed = JSON.parse(state); } catch { return res.status(400).render('error', { title: 'Error', message: 'Invalid state.', back: '/' }); }
-  if (parsed.clientId !== req.session.clientId) {
-    return res.status(403).render('error', { title: 'Error', message: 'State mismatch.', back: '/' });
+  const pending = req.session.oauthNonce;
+  delete req.session.oauthNonce;
+  if (!pending || pending.nonce !== state || pending.clientId !== req.session.clientId || Date.now() > pending.exp) {
+    return res.status(403).render('error', { title: 'Error', message: 'State mismatch or expired. Please try connecting again.', back: '/google/tools' });
   }
+  const parsed = { tool: pending.tool, clientId: pending.clientId };
   try {
     const tokenRes = await axios.post('https://oauth2.googleapis.com/token', {
       code,
