@@ -18,6 +18,13 @@
   </section>
   <div class="detail-side">
     <section class="panel">
+      <header><%= t('dom.manageDns') %></header>
+      <div class="pad-form">
+        <p class="hint"><%= t('dom.manageDnsHint') %></p>
+        <a href="/domains/<%= domain.id %>/dns" class="btn ghost"><%= t('dom.manageDns') %></a>
+      </div>
+    </section>
+    <section class="panel">
       <header><%= t('dom.details') %></header>
       <dl class="kv">
         <div><dt><%= t('dom.registered') %></dt><dd><%= fmtDate(domain.regdate) %></dd></div>

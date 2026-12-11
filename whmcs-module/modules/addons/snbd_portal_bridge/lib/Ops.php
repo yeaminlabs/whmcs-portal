@@ -12,7 +12,7 @@ final class Ops
     public const VERSION = '1.0.0';
     public const MAX_BATCH = 12;
 
-    public const OPS = ['ping', 'batch', 'dashboard', 'service.view', 'service.action', 'service.sso', 'whmcs.sso'];
+    public const OPS = ['ping', 'batch', 'dashboard', 'service.view', 'service.action', 'service.sso', 'whmcs.sso', 'domain.dns.get', 'domain.dns.save'];
 
     private Actions $actions;
     private Panels $panels;
@@ -49,6 +49,8 @@ final class Ops
             'service.action' => $this->serviceAction($clientId, self::serviceId($body), $body),
             'service.sso' => $this->serviceSso($clientId, self::serviceId($body), $body['app'] ?? ''),
             'whmcs.sso' => $this->whmcsSso($clientId, $body['path'] ?? null),
+            'domain.dns.get' => $this->domainDnsGet($clientId, self::domainId($body)),
+            'domain.dns.save' => $this->domainDnsSave($clientId, self::domainId($body), $body),
         };
     }
 
@@ -496,5 +498,50 @@ final class Ops
             return false;
         }
         return (bool) preg_match('#^(clientarea|viewinvoice)\.php(\?[A-Za-z0-9_\-.=&%\[\]+]*)?$#', $path);
+    }
+
+    // ---------------------------------------------------------------- domain.dns.*
+
+    public static function domainId(array $body): int
+    {
+        $id = $body['domainId'] ?? null;
+        if (!is_int($id) && !(is_string($id) && ctype_digit($id))) {
+            throw BridgeError::badRequest('domainId must be an integer.');
+        }
+        $id = (int) $id;
+        if ($id <= 0) {
+            throw BridgeError::badRequest('domainId must be positive.');
+        }
+        return $id;
+    }
+
+    private function ownedDomain(int $clientId, int $domainId): void
+    {
+        $owner = $this->store->domainOwner($domainId);
+        if ($owner !== $clientId) {
+            throw BridgeError::notFound('Domain not found.');
+        }
+    }
+
+    private function domainDnsGet(int $clientId, int $domainId): array
+    {
+        $this->ownedDomain($clientId, $domainId);
+        $dns = new RegistrarDns();
+        $records = $dns->get($domainId);
+        return ['records' => $records];
+    }
+
+    private function domainDnsSave(int $clientId, int $domainId, array $body): array
+    {
+        $this->ownedDomain($clientId, $domainId);
+        $records = $body['records'] ?? null;
+        if (!is_array($records) || !array_is_list($records)) {
+            throw BridgeError::badRequest('records must be an array.');
+        }
+        $dns = new RegistrarDns();
+        $dns->save($domainId, $records);
+        // Re-fetch to confirm what was actually saved.
+        $saved = $dns->get($domainId);
+        return ['records' => $saved];
     }
 }

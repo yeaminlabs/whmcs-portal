@@ -207,6 +207,12 @@ final class CapsuleStore implements Store
         return $owner === null ? null : (int) $owner;
     }
 
+    public function domainOwner(int $domainId): ?int
+    {
+        $owner = Capsule::table('tbldomains')->where('id', $domainId)->value('userid');
+        return $owner === null ? null : (int) $owner;
+    }
+
     public function ticketOwner(?int $ticketId, ?string $ticketNumber): ?int
     {
         $query = Capsule::table('tbltickets');

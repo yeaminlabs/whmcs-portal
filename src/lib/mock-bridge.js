@@ -392,6 +392,30 @@ async function dashboard({ clientId }) {
   };
 }
 
+const MOCK_DNS_RECORDS = [
+  { hostname: '@',   type: 'A',     address: '5.75.180.184',  ttl: 3600 },
+  { hostname: 'www', type: 'CNAME', address: '@',              ttl: 3600 },
+  { hostname: '@',   type: 'MX',    address: 'mail.snbdhost.com', ttl: 3600, priority: 10 },
+  { hostname: '@',   type: 'TXT',   address: 'v=spf1 include:spf.snbdhost.com ~all', ttl: 3600 },
+];
+const mockDnsStore = { ...{} };
+
+async function domainDnsGet({ clientId, domainId }) {
+  if (!clientId || !domainId) throw bridgeError('bad_request', 'clientId and domainId are required');
+  return { records: mockDnsStore[domainId] || MOCK_DNS_RECORDS };
+}
+
+async function domainDnsSave({ clientId, domainId, records }) {
+  if (!clientId || !domainId) throw bridgeError('bad_request', 'clientId and domainId are required');
+  if (!Array.isArray(records)) throw bridgeError('bad_request', 'records must be an array');
+  mockDnsStore[domainId] = records.map((r) => ({
+    hostname: String(r.hostname || ''), type: String(r.type || 'A'),
+    address: String(r.address || ''), ttl: Number(r.ttl) || 3600,
+    ...(String(r.type).toUpperCase() === 'MX' ? { priority: Number(r.priority) || 10 } : {}),
+  }));
+  return { records: mockDnsStore[domainId] };
+}
+
 const OPS = {
   ping: async () => ({ version: '1.0.0', whmcs: '8.13.1', modules: ['cpanel', 'snbd_n8n', 'openclaw_n8n', 'hermesagent', 'ArkHostHetznerVPS', 'pvewhmcs', 'snbdpanel'] }),
   batch, dashboard,
@@ -399,6 +423,8 @@ const OPS = {
   'service.action': action,
   'service.sso': sso,
   'whmcs.sso': whmcsSso,
+  'domain.dns.get': domainDnsGet,
+  'domain.dns.save': domainDnsSave,
 };
 
 module.exports = async function mockBridge(op, body = {}) {

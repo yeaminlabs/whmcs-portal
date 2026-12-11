@@ -1,0 +1,134 @@
+<%- include('_head') %>
+<link rel="stylesheet" href="/css/domain-dns.css">
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/domains"><%= t('nav.domains') %></a><%- icon('chev') %>
+  <a href="/domains/<%= domain.id %>"><%= domain.domainname %></a><%- icon('chev') %>
+  <span><%= t('dom.manageDns') %></span>
+</nav>
+<div class="pagehead">
+  <div>
+    <h1><%= t('dnsm.title', { domain: domain.domainname }) %></h1>
+  </div>
+</div>
+
+<% if (saved) { %>
+<p class="alert ok" role="status"><%= t('dnsm.saved') %></p>
+<% } %>
+<% if (dnsError) { %>
+<p class="alert err" role="alert"><%= dnsError %></p>
+<% } %>
+
+<% if (!supported) { %>
+<div class="panel">
+  <div class="pad-form">
+    <p class="hint"><%= t('dnsm.unsupported') %></p>
+    <a href="/domains/<%= domain.id %>" class="btn ghost">&larr; <%= t('dom.details') %></a>
+  </div>
+</div>
+<% } else { %>
+<div class="panel dns-panel">
+  <header><%= t('dom.manageDns') %></header>
+  <form method="post" action="/domains/<%= domain.id %>/dns" class="dns-form" id="dns-form">
+    <div class="dns-table-wrap">
+      <table class="dns-table" id="dns-table">
+        <thead>
+          <tr>
+            <th><%= t('dnsm.colHost') %></th>
+            <th><%= t('dnsm.colType') %></th>
+            <th><%= t('dnsm.colValue') %></th>
+            <th><%= t('dnsm.colTtl') %></th>
+            <th class="dns-pri-col"><%= t('dnsm.colPri') %></th>
+            <th class="dns-rm-col"><span class="sr-only"><%= t('dnsm.remove') %></span></th>
+          </tr>
+        </thead>
+        <tbody id="dns-rows">
+          <% if (records && records.length) { %>
+            <% records.forEach(function(r) { %>
+            <tr class="dns-row">
+              <td><input type="text" name="hostname" value="<%= r.hostname || '' %>" placeholder="@" class="dns-input" autocomplete="off" autocapitalize="none" spellcheck="false"></td>
+              <td>
+                <select name="type" class="dns-select dns-type-select">
+                  <% ['A','AAAA','CNAME','MX','TXT','NS','SRV','CAA'].forEach(function(tp) { %>
+                  <option value="<%= tp %>"<%= r.type === tp ? ' selected' : '' %>><%= tp %></option>
+                  <% }) %>
+                </select>
+              </td>
+              <td><input type="text" name="address" value="<%= r.address || '' %>" placeholder="192.0.2.1" class="dns-input dns-val" autocomplete="off" autocapitalize="none" spellcheck="false" required></td>
+              <td><input type="number" name="ttl" value="<%= r.ttl || 3600 %>" min="60" max="86400" step="1" class="dns-input dns-ttl"></td>
+              <td class="dns-pri-col"><input type="number" name="priority" value="<%= r.priority != null ? r.priority : '' %>" min="0" max="65535" step="1" class="dns-input dns-pri" placeholder="10" <%= r.type === 'MX' || r.type === 'SRV' ? '' : 'disabled' %>></td>
+              <td class="dns-rm-col"><button type="button" class="dns-rm" aria-label="<%= t('dnsm.remove') %>" title="<%= t('dnsm.remove') %>">&#x2715;</button></td>
+            </tr>
+            <% }) %>
+          <% } else { %>
+          <tr class="dns-empty-row"><td colspan="6"><span class="hint"><%= t('dnsm.noRecords') %></span></td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="dns-actions">
+      <button type="button" class="btn ghost btn-sm" id="dns-add"><%= t('dnsm.addRow') %></button>
+      <button type="submit" class="btn"><%= t('dnsm.saveAll') %></button>
+    </div>
+  </form>
+</div>
+
+<template id="dns-row-tpl">
+  <tr class="dns-row">
+    <td><input type="text" name="hostname" value="" placeholder="@" class="dns-input" autocomplete="off" autocapitalize="none" spellcheck="false"></td>
+    <td>
+      <select name="type" class="dns-select dns-type-select">
+        <% ['A','AAAA','CNAME','MX','TXT','NS','SRV','CAA'].forEach(function(tp) { %>
+        <option value="<%= tp %>"><%= tp %></option>
+        <% }) %>
+      </select>
+    </td>
+    <td><input type="text" name="address" value="" placeholder="192.0.2.1" class="dns-input dns-val" autocomplete="off" autocapitalize="none" spellcheck="false" required></td>
+    <td><input type="number" name="ttl" value="3600" min="60" max="86400" step="1" class="dns-input dns-ttl"></td>
+    <td class="dns-pri-col"><input type="number" name="priority" value="" min="0" max="65535" step="1" class="dns-input dns-pri" placeholder="10" disabled></td>
+    <td class="dns-rm-col"><button type="button" class="dns-rm" aria-label="<%= t('dnsm.remove') %>" title="<%= t('dnsm.remove') %>">&#x2715;</button></td>
+  </tr>
+</template>
+<% } %>
+
+<script>
+(function () {
+  var form = document.getElementById('dns-form');
+  if (!form) return;
+  var tbody = document.getElementById('dns-rows');
+  var tpl = document.getElementById('dns-row-tpl');
+
+  function wireRow(row) {
+    var typeEl = row.querySelector('.dns-type-select');
+    var priEl = row.querySelector('.dns-pri');
+    function syncPri() {
+      var v = typeEl.value;
+      var needsPri = v === 'MX' || v === 'SRV';
+      priEl.disabled = !needsPri;
+      if (!needsPri) priEl.value = '';
+    }
+    typeEl.addEventListener('change', syncPri);
+    row.querySelector('.dns-rm').addEventListener('click', function () {
+      row.remove();
+      if (!tbody.querySelector('.dns-row')) {
+        var empty = document.createElement('tr');
+        empty.className = 'dns-empty-row';
+        empty.innerHTML = '<td colspan="6"><span class="hint"><%= t('dnsm.noRecords') %></span></td>';
+        tbody.appendChild(empty);
+      }
+    });
+  }
+
+  document.querySelectorAll('.dns-row').forEach(wireRow);
+
+  document.getElementById('dns-add').addEventListener('click', function () {
+    var empty = tbody.querySelector('.dns-empty-row');
+    if (empty) empty.remove();
+    var clone = tpl.content.cloneNode(true);
+    var row = clone.querySelector('tr');
+    wireRow(row);
+    tbody.appendChild(row);
+    row.querySelector('.dns-input').focus();
+  });
+})();
+</script>
+<%- include('_foot') %>

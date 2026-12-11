@@ -38,6 +38,9 @@ interface Store
 
     public function invoiceOwner(int $invoiceId): ?int;
 
+    /** Client ID who owns a domain registration, or null if the domain does not exist. */
+    public function domainOwner(int $domainId): ?int;
+
     /** Ticket owner by tbltickets.id or by the public ticket number (tid). */
     public function ticketOwner(?int $ticketId, ?string $ticketNumber): ?int;
 

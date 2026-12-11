@@ -23,6 +23,7 @@ const kb = require('../lib/kb');
 const uptime = require('../lib/uptime');
 const { domainAvailability } = require('../lib/domain-availability');
 const mailer = require('../lib/mailer');
+const { bridge, bridgeError } = require('../lib/bridge');
 
 const renewalRequestsInFlight = new Set();
 
@@ -817,6 +818,71 @@ router.post('/domains/:id/renew', async (req, res) => {
     if (data.result !== 'success') throw new Error(data.message || 'Renew failed');
     res.redirect('/invoices');
   } catch (e) { res.render('error', { title: 'Renew', message: e.message, back: '/domains' }); }
+});
+
+// DNS management — calls the registrar module (e.g. Spaceship) through the SNBD bridge.
+// Falls back to SSO when the bridge is not configured or the registrar does not support DNS.
+router.get('/domains/:id/dns', async (req, res) => {
+  try {
+    const domain = await ownedDomain(req.session.clientId, cleanInt(req.params.id));
+    if (!domain) return notFound(res, '/domains');
+    if (!config.bridge.enabled) {
+      return res.redirect(303, await ssoRedirect(req.session.clientId, `clientarea.php?action=domaindetails&domainid=${domain.id}&modop=custom&a=manage_dns`).catch(() => null) || `/domains/${domain.id}`);
+    }
+    let records = [];
+    let dnsError = null;
+    let bridgeSupported = true;
+    try {
+      const data = await bridge('domain.dns.get', { clientId: req.session.clientId, domainId: domain.id });
+      records = data.records || [];
+    } catch (e) {
+      if (e.code === 'not_allowed') {
+        bridgeSupported = false;
+      } else {
+        dnsError = e.message || res.locals.t('dns.loadFailed');
+      }
+    }
+    if (!bridgeSupported) {
+      return res.redirect(303, await ssoRedirect(req.session.clientId, `clientarea.php?action=domaindetails&domainid=${domain.id}&modop=custom&a=manage_dns`).catch(() => null) || `/domains/${domain.id}`);
+    }
+    res.render('domain-dns', {
+      title: `DNS — ${domain.domainname || 'Domain'}`,
+      domain, records, dnsError: dnsError || (req.query.error ? decodeURIComponent(req.query.error) : null),
+      saved: req.query.saved === '1',
+    });
+  } catch (e) { res.render('error', { title: 'DNS', message: e.message, back: '/domains' }); }
+});
+
+router.post('/domains/:id/dns', async (req, res) => {
+  const id = cleanInt(req.params.id);
+  try {
+    const domain = await ownedDomain(req.session.clientId, id);
+    if (!domain) return notFound(res, '/domains');
+    if (!config.bridge.enabled) return res.redirect(303, `/domains/${id}`);
+
+    // Parse records submitted as parallel arrays: hostname[], type[], address[], ttl[], priority[]
+    const toArr = (v) => (Array.isArray(v) ? v : v != null ? [v] : []);
+    const hostnames = toArr(req.body.hostname);
+    const types = toArr(req.body.type);
+    const addresses = toArr(req.body.address);
+    const ttls = toArr(req.body.ttl);
+    const priorities = toArr(req.body.priority);
+    const records = [];
+    for (let i = 0; i < types.length; i += 1) {
+      const type = String(types[i] || '').toUpperCase();
+      const address = String(addresses[i] || '').trim();
+      if (!type || !address) continue;
+      const rec = { hostname: String(hostnames[i] || '').trim(), type, address, ttl: parseInt(ttls[i], 10) || 3600 };
+      if (type === 'MX') rec.priority = parseInt(priorities[i], 10) || 10;
+      records.push(rec);
+    }
+
+    await bridge('domain.dns.save', { clientId: req.session.clientId, domainId: domain.id, records });
+    res.redirect(303, `/domains/${domain.id}/dns?saved=1`);
+  } catch (e) {
+    const msg = encodeURIComponent(e.message || res.locals.t('dns.saveFailed'));
+    res.redirect(303, `/domains/${id}/dns?error=${msg}`);
+  }
 });
 
 // Quotes, pay, funds, emails, security

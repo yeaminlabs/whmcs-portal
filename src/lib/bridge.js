@@ -11,7 +11,7 @@ const https = require('https');
 const axios = require('axios');
 const config = require('../config');
 
-const READ_OPS = new Set(['ping', 'batch', 'dashboard', 'service.view']);
+const READ_OPS = new Set(['ping', 'batch', 'dashboard', 'service.view', 'domain.dns.get']);
 const MAX_BODY = 64 * 1024;
 const TIMEOUT_MS = 15000;
 const RETRYABLE = new Set(['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
