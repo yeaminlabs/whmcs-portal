@@ -39,6 +39,13 @@ function snbd_portal_bridge_config(): array
                 'Description' => 'Optional. Comma separated IPs or CIDR ranges of the portal server. '
                     . 'Matched against CF-Connecting-IP when present, otherwise REMOTE_ADDR. Empty = any IP.',
             ],
+            'portal_url' => [
+                'FriendlyName' => 'Portal URL',
+                'Type' => 'text',
+                'Size' => '70',
+                'Description' => 'Public URL of the SNBD client portal, e.g. https://portal.snbdhost.com — '
+                    . 'used to generate the "Login to Portal" button on admin client profiles.',
+            ],
         ],
     ];
 }

@@ -6,6 +6,9 @@ module.exports = {
   'a11y.skip': 'Skip to content',
   'a11y.primary': 'Primary',
 
+  'admin.impersonating': 'Admin view: you are logged in as {name}',
+  'admin.exitImpersonation': 'Exit & return to WHMCS',
+
   'beta.title': 'Console is in beta.',
   'beta.body': "It's open for testing and bug reports. Your billing and account access here stays fully available with no interruption.",
   'beta.dismiss': 'Dismiss this notice',

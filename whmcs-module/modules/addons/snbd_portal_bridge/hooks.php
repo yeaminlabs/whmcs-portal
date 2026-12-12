@@ -1,0 +1,77 @@
+<?php
+/**
+ * SNBD Portal Bridge — WHMCS hooks.
+ *
+ * AdminClientProfileActionLinks: adds a "Login to Portal" button to the WHMCS admin
+ * client profile page. Clicking it signs the admin into the portal as that client
+ * via a time-limited HMAC token (same portal-sso scheme the portal uses for /auth/sso).
+ */
+
+declare(strict_types=1);
+
+if (!defined('WHMCS')) {
+    die('This file cannot be accessed directly');
+}
+
+use WHMCS\Database\Capsule;
+
+add_hook('AdminClientProfileActionLinks', 1, function (array $vars): array {
+    $clientId = (int) ($vars['userid'] ?? 0);
+    if ($clientId <= 0) {
+        return [];
+    }
+
+    // Load addon settings from DB
+    $settings = Capsule::table('tbladdonmodules')
+        ->where('module', 'snbd_portal_bridge')
+        ->get(['setting', 'value'])
+        ->pluck('value', 'setting')
+        ->toArray();
+
+    $portalUrl = rtrim(trim((string) ($settings['portal_url'] ?? '')), '/');
+    if ($portalUrl === '') {
+        return [];
+    }
+
+    $rawSecret = trim((string) ($settings['shared_secret'] ?? ''));
+    if (strlen($rawSecret) < 32) {
+        return [];
+    }
+
+    // Decrypt if stored encrypted (WHMCS password field)
+    $secret = $rawSecret;
+    if (function_exists('decrypt')) {
+        try {
+            $plain = (string) \call_user_func('decrypt', $rawSecret);
+            if (strlen($plain) >= 32) {
+                $secret = $plain;
+            }
+        } catch (\Throwable $e) {
+            // fall through to raw value
+        }
+    }
+
+    // Build signed token matching portal-sso.js issue() logic:
+    // payload = clientId|expires|nonce|next  signed with HMAC-SHA256
+    $expires = time() + 120;
+    $nonce   = bin2hex(random_bytes(18));
+    $next    = '/dashboard';
+    $payload = implode('|', [(string) $clientId, (string) $expires, $nonce, $next]);
+    $signature = hash_hmac('sha256', $payload, $secret);
+
+    $url = $portalUrl . '/admin/impersonate?' . http_build_query([
+        'clientId'  => $clientId,
+        'expires'   => $expires,
+        'nonce'     => $nonce,
+        'next'      => $next,
+        'signature' => $signature,
+    ]);
+
+    $escaped = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    return [
+        '<a href="' . $escaped . '" target="_blank" rel="noopener" class="btn btn-default btn-sm">'
+            . '<i class="fas fa-eye"></i> Login to Portal'
+            . '</a>',
+    ];
+});

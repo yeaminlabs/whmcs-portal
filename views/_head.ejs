@@ -98,6 +98,12 @@ const isPublic = !(session && session.clientId) && typeof publicPage !== 'undefi
 })();
 </script>
 <a class="skip" href="#main"><%= t('a11y.skip') %></a>
+<% if (session && session.impersonating) { %>
+<div class="impersonate-banner" role="alert" aria-live="polite">
+  <span><%- icon('eye') %> <%= t('admin.impersonating', { name: session.impersonatingName || session.clientName || '' }) %></span>
+  <a href="/admin/exit-impersonation" class="impersonate-exit"><%= t('admin.exitImpersonation') %></a>
+</div>
+<% } %>
 <div class="beta-banner" id="betaBanner" role="note">
   <p><strong><%= t('beta.title') %></strong> <%= t('beta.body') %></p>
   <button type="button" class="beta-banner-close" id="betaBannerClose" aria-label="<%= t('beta.dismiss') %>"><%- icon('close') %></button>
