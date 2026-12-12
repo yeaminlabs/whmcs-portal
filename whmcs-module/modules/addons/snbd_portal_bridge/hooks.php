@@ -2,7 +2,7 @@
 /**
  * SNBD Portal Bridge — WHMCS hooks.
  *
- * AdminClientProfileActionLinks: adds a "Login to Portal" button to the WHMCS admin
+ * AdminAreaClientSummaryActionLinks: adds a "Login to Portal" button to the WHMCS admin
  * client profile page. Clicking it signs the admin into the portal as that client
  * via a time-limited HMAC token (same portal-sso scheme the portal uses for /auth/sso).
  */
@@ -15,7 +15,7 @@ if (!defined('WHMCS')) {
 
 use WHMCS\Database\Capsule;
 
-add_hook('AdminClientProfileActionLinks', 1, function (array $vars): array {
+add_hook('AdminAreaClientSummaryActionLinks', 1, function (array $vars): array {
     $clientId = (int) ($vars['userid'] ?? 0);
     if ($clientId <= 0) {
         return [];
