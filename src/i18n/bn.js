@@ -358,7 +358,7 @@ module.exports = {
   'pay.paid': 'আগেই পরিশোধিত',
   'pay.balance': 'পরিশোধযোগ্য',
   'pay.continue': 'পেমেন্টে এগিয়ে যান',
-  'pay.secureNote': 'portal.snbdhost.com-এর নিরাপদ বিলিং পেজে পেমেন্ট সম্পন্ন করবেন।',
+  'pay.secureNote': 'app.snbdhost.com-এর নিরাপদ বিলিং পেজে পেমেন্ট সম্পন্ন করবেন।',
   'pay.opening': 'নিরাপদ পেমেন্ট পেজ খোলা হচ্ছে…',
 
   'funds.title': 'ফান্ড যোগ করুন',

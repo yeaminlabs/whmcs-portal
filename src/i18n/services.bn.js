@@ -239,6 +239,6 @@ module.exports = {
   'svcx.graph.CPU %': 'CPU %',
   'svcx.graph.RAM %': 'মেমরি %',
   'svcx.graph.Network Mbps': 'নেটওয়ার্ক (Mbps)',
-  "authx.twoFactor": "আপনার অ্যাকাউন্টে টু-ফ্যাক্টর অথেনটিকেশন চালু আছে। আপাতত portal.snbdhost.com-এ সাইন ইন করুন।",
-  "authx.notOwner": "এই লগইনের নিজস্ব কোনো ক্লায়েন্ট অ্যাকাউন্ট নেই। portal.snbdhost.com-এ সাইন ইন করুন।",
+  "authx.twoFactor": "আপনার অ্যাকাউন্টে টু-ফ্যাক্টর অথেনটিকেশন চালু আছে। আপাতত app.snbdhost.com-এ সাইন ইন করুন।",
+  "authx.notOwner": "এই লগইনের নিজস্ব কোনো ক্লায়েন্ট অ্যাকাউন্ট নেই। app.snbdhost.com-এ সাইন ইন করুন।",
 };

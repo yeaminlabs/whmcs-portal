@@ -239,6 +239,6 @@ module.exports = {
   'svcx.graph.CPU %': 'CPU %',
   'svcx.graph.RAM %': 'Memory %',
   'svcx.graph.Network Mbps': 'Network (Mbps)',
-  "authx.twoFactor": "Your account uses two-factor authentication. Please sign in at portal.snbdhost.com for now.",
-  "authx.notOwner": "This login does not own a client account. Please sign in at portal.snbdhost.com.",
+  "authx.twoFactor": "Your account uses two-factor authentication. Please sign in at app.snbdhost.com for now.",
+  "authx.notOwner": "This login does not own a client account. Please sign in at app.snbdhost.com.",
 };

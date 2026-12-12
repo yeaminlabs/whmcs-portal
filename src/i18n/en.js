@@ -358,7 +358,7 @@ module.exports = {
   'pay.paid': 'Already paid',
   'pay.balance': 'Balance due',
   'pay.continue': 'Continue to payment',
-  'pay.secureNote': 'You will finish on our secure billing page at portal.snbdhost.com.',
+  'pay.secureNote': 'You will finish on our secure billing page at app.snbdhost.com.',
   'pay.opening': 'Opening secure payment…',
 
   'funds.title': 'Add funds',
