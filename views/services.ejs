@@ -18,7 +18,7 @@
 <% } else { %>
 <div class="panel">
   <div class="list-toolbar">
-    <input class="list-search" type="search" placeholder="<%= t('common.search') %>…" aria-label="<%= t('common.search') %>" id="svc-search">
+    <input class="list-search" type="search" placeholder="<%= t('svc.search') %>…" aria-label="<%= t('svc.search') %>" id="svc-search">
     <div class="list-filter-btns">
       <button class="filter-btn" aria-pressed="true" data-filter="all">All</button>
       <button class="filter-btn" aria-pressed="false" data-filter="Active">Active</button>
@@ -26,17 +26,17 @@
     </div>
     <span class="list-count" id="svc-count"><%= services.length %> <%= t('svc.title').toLowerCase() %></span>
   </div>
-  <div class="pad"><table id="svc-table">
-    <thead><tr><th><%= t('col.service') %></th><th><%= t('col.cycle') %></th><th><%= t('col.price') %></th><th><%= t('col.status') %></th><th><%= t('col.renews') %></th><th><span class="sr-only"><%= t('col.actions') %></span></th></tr></thead>
-    <tbody>
+  <div class="pad"><table class="stack-table" role="table" id="svc-table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader"><%= t('col.service') %></th><th role="columnheader"><%= t('col.cycle') %></th><th role="columnheader"><%= t('col.price') %></th><th role="columnheader"><%= t('col.status') %></th><th role="columnheader"><%= t('col.renews') %></th><th role="columnheader"><span class="sr-only"><%= t('col.actions') %></span></th></tr></thead>
+    <tbody role="rowgroup">
     <% services.forEach(s => { %>
-      <tr data-name="<%= String(s.name || '').toLowerCase() %> <%= String(s.domain || '').toLowerCase() %>" data-status="<%= s.status %>">
-        <td><span class="cell-main"><%= s.name %></span><span class="cell-sub"><%= s.domain || t('dash.noDomain') %></span></td>
-        <td><%= st(s.billingcycle) %></td>
-        <td><%= price(s.recurringamount || s.amount) %></td>
-        <td><span class="pill <%= s.status %>"><%= st(s.status) %></span></td>
-        <td><%= fmtDate(s.nextduedate) %></td>
-        <td><a class="row-link" href="/services/<%= s.id %>"><%= t('common.manage') %></a></td>
+      <tr role="row" data-name="<%= String(s.name || '').toLowerCase() %> <%= String(s.domain || '').toLowerCase() %>" data-status="<%= s.status %>">
+        <td role="cell"><span class="cell-main"><%= s.name %></span><span class="cell-sub"><%= s.domain || t('dash.noDomain') %></span></td>
+        <td role="cell" data-label="<%= t('col.cycle') %>"><%= st(s.billingcycle) %></td>
+        <td role="cell" data-label="<%= t('col.price') %>"><%= price(s.recurringamount || s.amount) %></td>
+        <td role="cell" data-label="<%= t('col.status') %>"><span class="pill <%= s.status %>"><%= st(s.status) %></span></td>
+        <td role="cell" data-label="<%= t('col.renews') %>"><%= fmtDate(s.nextduedate) %></td>
+        <td role="cell" class="stack-actions"><a class="row-link" href="/services/<%= s.id %>"><%= t('common.manage') %></a></td>
       </tr>
     <% }) %>
     </tbody>

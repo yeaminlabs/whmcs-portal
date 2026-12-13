@@ -17,7 +17,7 @@
 
 /* ── Layout ─────────────────────────────────────────────────────────────────── */
 .cart-grid{display:grid;grid-template-columns:1fr 390px;gap:32px;align-items:start;max-width:1160px}
-@media(max-width:940px){.cart-grid{grid-template-columns:1fr}}
+@media(max-width:940px){.cart-grid{grid-template-columns:minmax(0,1fr)}}
 .cart-main{display:flex;flex-direction:column;gap:20px}
 .cart-sidebar{position:sticky;top:80px}
 @media(max-width:940px){.cart-sidebar{position:static}}

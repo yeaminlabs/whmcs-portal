@@ -67,7 +67,7 @@ const act = `/services/${s.id}/action`;
         <% if (hasAction('save_env')) { %>
         <form method="post" action="<%= act %>" class="svc-act claw-form" data-label="<%= t('svcx.n8n.saveEnvironment') %>" data-confirm="1" data-out="n8n-env-out">
           <input type="hidden" name="fn" value="save_env">
-          <textarea name="env" id="n8n-env-textarea" rows="6" spellcheck="false" placeholder='{"N8N_LOG_LEVEL":"info"}' required></textarea>
+          <textarea name="env" id="n8n-env-textarea" aria-label="<%= t('svcx.claw.envFile') %>" rows="6" spellcheck="false" placeholder='{"N8N_LOG_LEVEL":"info"}' required></textarea>
           <button type="submit" class="btn ghost"<%= off %>><span><%= t('svcx.n8n.saveEnvironment') %></span></button>
         </form>
         <% } %>

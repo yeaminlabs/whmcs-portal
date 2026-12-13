@@ -411,7 +411,7 @@ async function domainDnsSave({ clientId, domainId, records }) {
   mockDnsStore[domainId] = records.map((r) => ({
     hostname: String(r.hostname || ''), type: String(r.type || 'A'),
     address: String(r.address || ''), ttl: Number(r.ttl) || 3600,
-    ...(String(r.type).toUpperCase() === 'MX' ? { priority: Number(r.priority) || 10 } : {}),
+    ...(String(r.type).toUpperCase() === 'MX' ? { priority: Number(r.priority ?? 10) } : {}),
   }));
   return { records: mockDnsStore[domainId] };
 }

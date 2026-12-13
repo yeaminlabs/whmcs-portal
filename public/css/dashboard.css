@@ -438,7 +438,7 @@
 .dx-search:focus-within{border-color:#BE3045}
 .dx-search input{flex:1;min-width:0;height:2.4rem;padding:0;border:0!important;border-radius:0;outline:0;background:transparent!important;box-shadow:none!important;color:#30292E;font:inherit;font-size:.8125rem}
 .dx-search .ico{width:1rem;height:1rem}
-.dx-table-wrap{margin:0 1.25rem 1.25rem;overflow:auto;max-height:22rem;border:1px solid #ececef;border-radius:12px;overscroll-behavior:contain}
+.dx-table-wrap{position:relative;margin:0 1.25rem 1.25rem;overflow:auto;max-height:22rem;border:1px solid #ececef;border-radius:12px;overscroll-behavior:contain}
 .dx-table{width:100%;min-width:30rem;border-collapse:collapse;font-size:.8125rem}
 .dx-table th{position:sticky;top:0;z-index:1;padding:.7rem 1rem;background:#f5f5f7;color:#555;font-size:.75rem;font-weight:600;text-align:left;white-space:nowrap}
 .dx-table td{padding:.8rem 1rem;border-top:1px solid #f0f0f2;color:#222;vertical-align:middle}
@@ -1030,3 +1030,22 @@ a{color:#BE3045}a:hover{color:#A1263A}
 .dx>.gx .gx-points{max-width:44rem}
 .dx>.gx .gx-title{max-width:none}
 @media(max-width:560px){.dx>.gx{padding:1.1rem .9rem 1rem;border-radius:16px}}
+
+/* Phones: the recent-invoice and service tables use the stacked rows from app.css. */
+@media (max-width:640px){
+  .dx-table.stack-table{min-width:0}
+  .dx-table.stack-table tbody tr{padding:.75rem 1rem;border-bottom:1px solid #ececef}
+  .dx-table.stack-table tbody tr:last-child{border-bottom:0}
+  .dx-table.stack-table tbody td{border-top:0}
+  #serviceHealthSection .dx-notif-copy strong,#serviceHealthSection .dx-notif-copy small{white-space:normal;overflow-wrap:anywhere}
+  #serviceHealthSection .dx-notif-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:.35rem}
+  #serviceHealthSection .dx-notif-copy{grid-column:2/-1}
+  #serviceHealthSection .dx-notif-item time{grid-column:2;justify-self:start}
+  #serviceHealthSection .dx-notif-meta{grid-column:3}
+  /* stacked rows are tall: let the page scroll instead of a short box inside it */
+  .dx-table-wrap{max-height:none}
+  /* the action buttons took the whole row and squeezed the service name to nothing */
+  .service-compact-row{grid-template-columns:minmax(0,1fr)}
+  .service-compact-actions{grid-column:1;grid-row:auto;flex-wrap:wrap}
+  .service-compact-action{flex:1 1 auto;min-height:2.75rem}
+}

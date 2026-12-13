@@ -202,31 +202,31 @@ const GX = lang === 'bn' ? {
       </label>
     </div>
     <div class="dx-table-wrap">
-      <table class="dx-table">
+      <table class="dx-table stack-table" role="table">
         <caption class="sr-only"><%= t('dash.recentInvoices') %></caption>
-        <thead>
-          <tr>
-            <th scope="col"><%= t('col.invoice') %></th>
-            <th scope="col"><%= t('col.issued') %></th>
-            <th scope="col"><%= t('col.due') %></th>
-            <th scope="col"><%= t('col.total') %></th>
-            <th scope="col"><%= t('col.status') %></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col"><%= t('col.invoice') %></th>
+            <th role="columnheader" scope="col"><%= t('col.issued') %></th>
+            <th role="columnheader" scope="col"><%= t('col.due') %></th>
+            <th role="columnheader" scope="col"><%= t('col.total') %></th>
+            <th role="columnheader" scope="col"><%= t('col.status') %></th>
           </tr>
         </thead>
-        <tbody id="invoiceRows">
+        <tbody role="rowgroup" id="invoiceRows">
           <% if (!invoices.length) { %>
-            <tr><td colspan="5" class="dx-empty"><svg class="dx-art-sm" viewBox="0 0 120 90" aria-hidden="true" fill="none" stroke-linejoin="round"><path d="M34 8h52v70l-8-5-9 5-9-5-9 5-9-5-8 5z"/><path d="M46 28h28M46 40h20M46 52h26" class="r"/></svg><br><%= t('dash.noInvoices') %></td></tr>
+            <tr role="row"><td role="cell" colspan="5" class="dx-empty"><svg class="dx-art-sm" viewBox="0 0 120 90" aria-hidden="true" fill="none" stroke-linejoin="round"><path d="M34 8h52v70l-8-5-9 5-9-5-9 5-9-5-8 5z"/><path d="M46 28h28M46 40h20M46 52h26" class="r"/></svg><br><%= t('dash.noInvoices') %></td></tr>
           <% } %>
           <% invoices.forEach(i => { const open = ['Unpaid', 'Overdue'].includes(i.status); const num = i.invoicenum || i.id; %>
-            <tr data-page-link="/invoices/<%= i.id %>" data-search="<%= String('#' + num + ' ' + i.status + ' ' + (i.date || '') + ' ' + (i.duedate || '')).toLowerCase() %>">
-              <td><a class="dx-id" href="/invoices/<%= i.id %>">#<%= num %></a></td>
-              <td><%= fmtDate(i.date) %></td>
-              <td><%= i.duedate ? fmtDate(i.duedate) : '—' %></td>
-              <td><strong><%= money(i.total, i.currencycode) %></strong></td>
-              <td><span class="dx-pill <%= open ? ((i.status === 'Overdue' || (i.duedate && new Date(i.duedate) < todayStart)) ? 'bad' : 'due') : 'ok' %>"><%- icon(open ? 'alert' : 'check') %><%= st(i.status) %></span></td>
+            <tr role="row" data-page-link="/invoices/<%= i.id %>" data-search="<%= String('#' + num + ' ' + i.status + ' ' + (i.date || '') + ' ' + (i.duedate || '')).toLowerCase() %>">
+              <td role="cell"><a class="dx-id" href="/invoices/<%= i.id %>">#<%= num %></a></td>
+              <td role="cell" data-label="<%= t('col.issued') %>"><%= fmtDate(i.date) %></td>
+              <td role="cell" data-label="<%= t('col.due') %>"><%= i.duedate ? fmtDate(i.duedate) : '—' %></td>
+              <td role="cell" data-label="<%= t('col.total') %>"><strong><%= money(i.total, i.currencycode) %></strong></td>
+              <td role="cell" data-label="<%= t('col.status') %>"><span class="dx-pill <%= open ? ((i.status === 'Overdue' || (i.duedate && new Date(i.duedate) < todayStart)) ? 'bad' : 'due') : 'ok' %>"><%- icon(open ? 'alert' : 'check') %><%= st(i.status) %></span></td>
             </tr>
           <% }) %>
-          <tr id="invNoMatch" hidden><td colspan="5" class="dx-empty"><%= t('dash.noMatches') %></td></tr>
+          <tr role="row" id="invNoMatch" hidden><td role="cell" colspan="5" class="dx-empty"><%= t('dash.noMatches') %></td></tr>
         </tbody>
       </table>
     </div>
@@ -292,28 +292,28 @@ const GX = lang === 'bn' ? {
         </div>
         <% if (rest.length) { %>
           <div class="dx-table-wrap">
-            <table class="dx-table">
+            <table class="dx-table stack-table" role="table">
               <caption class="sr-only"><%= t('dash.activeServices') %></caption>
-              <thead>
-                <tr>
-                  <th scope="col"><%= t('col.service') %></th>
-                  <th scope="col"><%= t('col.status') %></th>
-                  <th scope="col"><%= t('col.renews') %></th>
-                  <th scope="col"><%= t('col.price') %></th>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col"><%= t('col.service') %></th>
+                  <th role="columnheader" scope="col"><%= t('col.status') %></th>
+                  <th role="columnheader" scope="col"><%= t('col.renews') %></th>
+                  <th role="columnheader" scope="col"><%= t('col.price') %></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 <% rest.forEach(s => { %>
-                  <tr<% if (s.id) { %> data-page-link="/services/<%= s.id %>"<% } %>>
-                    <td>
+                  <tr role="row"<% if (s.id) { %> data-page-link="/services/<%= s.id %>"<% } %>>
+                    <td role="cell">
                       <span class="service-name">
                         <span class="service-glyph <%= s.status === 'Active' ? 'coral' : 'blue' %>"><%- icon('server') %></span>
                         <span><strong><%= s.name || s.groupname || t('col.service') %></strong><small><%= s.domain || t('dash.noDomain') %></small></span>
                       </span>
                     </td>
-                    <td><span class="dx-pill <%= s.status === 'Active' ? 'ok' : 'bad' %>"><%- icon(s.status === 'Active' ? 'check' : 'alert') %><%= st(s.status) %></span></td>
-                    <td><%= fmtDate(s.nextduedate) %></td>
-                    <td><strong><%= money(s.recurringamount || s.amount) %></strong><small class="dx-per">/mo</small></td>
+                    <td role="cell" data-label="<%= t('col.status') %>"><span class="dx-pill <%= s.status === 'Active' ? 'ok' : 'bad' %>"><%- icon(s.status === 'Active' ? 'check' : 'alert') %><%= st(s.status) %></span></td>
+                    <td role="cell" data-label="<%= t('col.renews') %>"><%= fmtDate(s.nextduedate) %></td>
+                    <td role="cell" data-label="<%= t('col.price') %>"><strong><%= money(s.recurringamount || s.amount) %></strong><small class="dx-per">/mo</small></td>
                   </tr>
                 <% }) %>
               </tbody>

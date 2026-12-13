@@ -30,7 +30,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
           </div>
         </div>
         <div class="plan-period">
-          <label class="period-label"><%= t('conf.period') %></label>
+          <label class="period-label" for="period-select"><%= t('conf.period') %></label>
           <select name="billingcycle" id="period-select">
             <% cycles.forEach(c => { %>
             <option value="<%= c.id %>" data-price="<%= c.price %>" data-setup="<%= c.setup %>" <%= c.id === selected.id ? 'selected' : '' %>><%= st(c.label) %></option>
@@ -107,7 +107,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
       <!-- Promo section -->
       <section class="card promo-card">
         <div class="promo-inner">
-          <label class="promo-label"><%= t('conf.promo') %></label>
+          <label class="promo-label" for="promo-input"><%= t('conf.promo') %></label>
           <div class="promo-field">
             <input name="promocode" id="promo-input" value="<%= form.promocode || '' %>" autocomplete="off" placeholder="<%= t('conf.promoPlaceholder') %>" aria-label="<%= t('conf.promo') %>">
             <button type="button" class="promo-apply"><span><%= t('conf.applyPromo') %></span></button>

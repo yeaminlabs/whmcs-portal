@@ -14,16 +14,16 @@
   <p>Quotes requested from support will appear here for your review and acceptance.</p>
 </div>
 <% } else { %>
-<div class="panel"><div class="pad"><table>
-  <thead><tr><th><%= t('tix.subject') %></th><th><%= t('quo.stage') %></th><th><%= t('quo.validUntil') %></th><th><%= t('col.total') %></th><th><span class="sr-only"><%= t('col.actions') %></span></th></tr></thead>
-  <tbody>
+<div class="panel"><div class="pad"><table class="stack-table" role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader"><%= t('tix.subject') %></th><th role="columnheader"><%= t('quo.stage') %></th><th role="columnheader"><%= t('quo.validUntil') %></th><th role="columnheader"><%= t('col.total') %></th><th role="columnheader"><span class="sr-only"><%= t('col.actions') %></span></th></tr></thead>
+  <tbody role="rowgroup">
   <% quotes.forEach(q => { %>
-    <tr>
-      <td><span class="cell-main"><%= q.subject %></span><span class="cell-sub">#<%= q.id %></span></td>
-      <td><%= st(q.stage) %></td>
-      <td><%= fmtDate(q.validuntil) %></td>
-      <td><%= price(q.total) %></td>
-      <td><% if (!['Accepted', 'Lost', 'Dead'].includes(q.stage)) { %><form method="post" action="/quotes/<%= q.id %>/accept"><button type="submit" class="btn btn-sm"><%= t('quo.accept') %></button></form><% } %></td>
+    <tr role="row">
+      <td role="cell"><span class="cell-main"><%= q.subject %></span><span class="cell-sub">#<%= q.id %></span></td>
+      <td role="cell" data-label="<%= t('quo.stage') %>"><%= st(q.stage) %></td>
+      <td role="cell" data-label="<%= t('quo.validUntil') %>"><%= fmtDate(q.validuntil) %></td>
+      <td role="cell" data-label="<%= t('col.total') %>"><%= price(q.total) %></td>
+      <td role="cell" class="stack-actions"><% if (!['Accepted', 'Lost', 'Dead'].includes(q.stage)) { %><form method="post" action="/quotes/<%= q.id %>/accept"><button type="submit" class="btn btn-sm"><%= t('quo.accept') %></button></form><% } %></td>
     </tr>
   <% }) %>
   </tbody>

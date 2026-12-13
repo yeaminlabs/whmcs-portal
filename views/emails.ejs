@@ -15,15 +15,15 @@
 <% } else { %>
 <div class="panel">
   <div class="list-toolbar">
-    <input class="list-search" type="search" placeholder="Search emails…" id="em-search">
+    <input class="list-search" type="search" placeholder="<%= t('em.search') %>…" aria-label="<%= t('em.search') %>" id="em-search">
   </div>
-  <div class="pad"><table id="em-table">
-    <thead><tr><th><%= t('tix.subject') %></th><th><%= t('em.date') %></th></tr></thead>
-    <tbody>
+  <div class="pad"><table class="stack-table" role="table" id="em-table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader"><%= t('tix.subject') %></th><th role="columnheader"><%= t('em.date') %></th></tr></thead>
+    <tbody role="rowgroup">
     <% emails.forEach(e => { %>
-      <tr data-subject="<%= String(e.subject||'').toLowerCase() %>">
-        <td><span class="cell-main"><%= e.subject %></span></td>
-        <td><%= fmtDate(e.date) %></td>
+      <tr role="row" data-subject="<%= String(e.subject||'').toLowerCase() %>">
+        <td role="cell"><span class="cell-main"><%= e.subject %></span></td>
+        <td role="cell" data-label="<%= t('em.date') %>"><%= fmtDate(e.date) %></td>
       </tr>
     <% }) %>
     </tbody>

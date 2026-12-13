@@ -45,17 +45,17 @@
           <% if (records && records.length) { %>
             <% records.forEach(function(r) { %>
             <tr class="dns-row">
-              <td><input type="text" name="hostname" value="<%= r.hostname || '' %>" placeholder="@" class="dns-input" autocomplete="off" autocapitalize="none" spellcheck="false"></td>
-              <td>
-                <select name="type" class="dns-select dns-type-select">
+              <td data-label="<%= t('dnsm.colHost') %>"><input type="text" name="hostname" aria-label="<%= t('dnsm.colHost') %>" value="<%= r.hostname || '' %>" placeholder="@" class="dns-input" autocomplete="off" autocapitalize="none" spellcheck="false"></td>
+              <td data-label="<%= t('dnsm.colType') %>">
+                <select name="type" aria-label="<%= t('dnsm.colType') %>" class="dns-select dns-type-select">
                   <% ['A','AAAA','CNAME','MX','TXT','NS','SRV','CAA'].forEach(function(tp) { %>
                   <option value="<%= tp %>"<%= r.type === tp ? ' selected' : '' %>><%= tp %></option>
                   <% }) %>
                 </select>
               </td>
-              <td><input type="text" name="address" value="<%= r.address || '' %>" placeholder="192.0.2.1" class="dns-input dns-val" autocomplete="off" autocapitalize="none" spellcheck="false" required></td>
-              <td><input type="number" name="ttl" value="<%= r.ttl || 3600 %>" min="60" max="86400" step="1" class="dns-input dns-ttl"></td>
-              <td class="dns-pri-col"><input type="number" name="priority" value="<%= r.priority != null ? r.priority : '' %>" min="0" max="65535" step="1" class="dns-input dns-pri" placeholder="10" <%= r.type === 'MX' || r.type === 'SRV' ? '' : 'disabled' %>></td>
+              <td data-label="<%= t('dnsm.colValue') %>"><input type="text" name="address" aria-label="<%= t('dnsm.colValue') %>" value="<%= r.address || '' %>" placeholder="192.0.2.1" class="dns-input dns-val" autocomplete="off" autocapitalize="none" spellcheck="false" required></td>
+              <td data-label="<%= t('dnsm.colTtl') %>"><input type="number" name="ttl" aria-label="<%= t('dnsm.colTtl') %>" value="<%= r.ttl || 3600 %>" min="60" max="86400" step="1" class="dns-input dns-ttl"></td>
+              <td class="dns-pri-col" data-label="<%= t('dnsm.colPri') %>"><input type="number" name="priority" aria-label="<%= t('dnsm.colPri') %>" value="<%= r.priority != null ? r.priority : '' %>" min="0" max="65535" step="1" class="dns-input dns-pri" placeholder="10" <%= r.type === 'MX' || r.type === 'SRV' ? '' : 'readonly tabindex=-1' %>></td>
               <td class="dns-rm-col"><button type="button" class="dns-rm" aria-label="<%= t('dnsm.remove') %>" title="<%= t('dnsm.remove') %>">&#x2715;</button></td>
             </tr>
             <% }) %>
@@ -74,17 +74,17 @@
 
 <template id="dns-row-tpl">
   <tr class="dns-row">
-    <td><input type="text" name="hostname" value="" placeholder="@" class="dns-input" autocomplete="off" autocapitalize="none" spellcheck="false"></td>
-    <td>
-      <select name="type" class="dns-select dns-type-select">
+    <td data-label="<%= t('dnsm.colHost') %>"><input type="text" name="hostname" aria-label="<%= t('dnsm.colHost') %>" value="" placeholder="@" class="dns-input" autocomplete="off" autocapitalize="none" spellcheck="false"></td>
+    <td data-label="<%= t('dnsm.colType') %>">
+      <select name="type" aria-label="<%= t('dnsm.colType') %>" class="dns-select dns-type-select">
         <% ['A','AAAA','CNAME','MX','TXT','NS','SRV','CAA'].forEach(function(tp) { %>
         <option value="<%= tp %>"><%= tp %></option>
         <% }) %>
       </select>
     </td>
-    <td><input type="text" name="address" value="" placeholder="192.0.2.1" class="dns-input dns-val" autocomplete="off" autocapitalize="none" spellcheck="false" required></td>
-    <td><input type="number" name="ttl" value="3600" min="60" max="86400" step="1" class="dns-input dns-ttl"></td>
-    <td class="dns-pri-col"><input type="number" name="priority" value="" min="0" max="65535" step="1" class="dns-input dns-pri" placeholder="10" disabled></td>
+    <td data-label="<%= t('dnsm.colValue') %>"><input type="text" name="address" aria-label="<%= t('dnsm.colValue') %>" value="" placeholder="192.0.2.1" class="dns-input dns-val" autocomplete="off" autocapitalize="none" spellcheck="false" required></td>
+    <td data-label="<%= t('dnsm.colTtl') %>"><input type="number" name="ttl" aria-label="<%= t('dnsm.colTtl') %>" value="3600" min="60" max="86400" step="1" class="dns-input dns-ttl"></td>
+    <td class="dns-pri-col" data-label="<%= t('dnsm.colPri') %>"><input type="number" name="priority" aria-label="<%= t('dnsm.colPri') %>" value="" min="0" max="65535" step="1" class="dns-input dns-pri" placeholder="10" readonly tabindex="-1"></td>
     <td class="dns-rm-col"><button type="button" class="dns-rm" aria-label="<%= t('dnsm.remove') %>" title="<%= t('dnsm.remove') %>">&#x2715;</button></td>
   </tr>
 </template>
@@ -103,7 +103,10 @@
     function syncPri() {
       var v = typeEl.value;
       var needsPri = v === 'MX' || v === 'SRV';
-      priEl.disabled = !needsPri;
+      // readonly, not disabled: a disabled field is not submitted, which would shift
+      // every later priority onto the wrong record.
+      priEl.readOnly = !needsPri;
+      priEl.tabIndex = needsPri ? 0 : -1;
       if (!needsPri) priEl.value = '';
     }
     typeEl.addEventListener('change', syncPri);

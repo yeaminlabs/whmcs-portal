@@ -62,7 +62,8 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:32px 0 12px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin:16px 0}
 .panel header{padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .panel header a{font-size:14px;font-weight:600}
-.panel .pad{padding:0;overflow-x:auto}
+/* position:relative keeps absolutely positioned .sr-only text inside this scroll box; without it the page itself scrolls sideways. */
+.panel .pad{position:relative;padding:0;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{font-size:12px;font-weight:500;color:var(--g600);text-align:left;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--g50);white-space:nowrap}
 td{padding:14px 20px;border-bottom:1px solid var(--line);color:var(--g600);font-variant-numeric:tabular-nums}
@@ -1308,4 +1309,22 @@ body{background:var(--ns-bg);}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* Lists on phones: each table row becomes a labelled block, so nothing sits off-screen.
+   Labels come from data-label; explicit table roles in the markup keep the semantics. */
+@media (max-width:640px){
+  .stack-table,.stack-table tbody,.stack-table tr,.stack-table td{display:block;width:100%;min-width:0}
+  .stack-table thead{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .stack-table tbody tr{padding:12px 16px;border-bottom:1px solid var(--line)}
+  .stack-table tbody tr:last-child{border-bottom:0}
+  .stack-table tbody tr[data-hidden]{display:none}
+  .stack-table tbody td,.stack-table tbody td:not(:first-child){padding:4px 0;border:0;white-space:normal;overflow-wrap:anywhere}
+  .stack-table tbody td:first-child{padding-bottom:8px}
+  .stack-table td[data-label]{display:flow-root;text-align:right}
+  .stack-table td[data-label]::before{content:attr(data-label);float:left;margin-right:16px;color:var(--g600);font-weight:400}
+  .stack-table tbody td.stack-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:8px}
+  .stack-table td.stack-actions:empty{display:none}
+  .stack-table .stack-actions .row-link{display:inline-flex;align-items:center;min-height:44px}
+  .stack-table .stack-actions .btn-sm{margin-left:0;min-height:44px}
 }

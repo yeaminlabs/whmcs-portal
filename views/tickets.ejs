@@ -24,7 +24,7 @@
 <% } else { %>
 <div class="panel">
   <div class="list-toolbar">
-    <input class="list-search" type="search" placeholder="Search tickets…" id="tix-search">
+    <input class="list-search" type="search" placeholder="<%= t('tix.search') %>…" aria-label="<%= t('tix.search') %>" id="tix-search">
     <div class="list-filter-btns">
       <button class="filter-btn" aria-pressed="true" data-filter="all">All</button>
       <button class="filter-btn" aria-pressed="false" data-filter="open">Open</button>
@@ -32,15 +32,15 @@
       <button class="filter-btn" aria-pressed="false" data-filter="closed">Closed</button>
     </div>
   </div>
-  <div class="pad"><table id="tix-table">
-    <thead><tr><th><%= t('tix.subject') %></th><th><%= t('col.status') %></th><th><%= t('tix.priority') %></th><th><%= t('tix.lastReply') %></th></tr></thead>
-    <tbody>
+  <div class="pad"><table class="stack-table" role="table" id="tix-table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader"><%= t('tix.subject') %></th><th role="columnheader"><%= t('col.status') %></th><th role="columnheader"><%= t('tix.priority') %></th><th role="columnheader"><%= t('tix.lastReply') %></th></tr></thead>
+    <tbody role="rowgroup">
     <% tickets.forEach(tk => { %>
-      <tr data-subject="<%= String(tk.subject||'').toLowerCase() %>" data-status="<%= String(tk.status||'').toLowerCase().replace(/[\s-]+/g,'-') %>">
-        <td><a class="cell-main" href="/tickets/<%= tk.id %>"><%= tk.subject %></a><span class="cell-sub">#<%= tk.tid || tk.id %></span></td>
-        <td><span class="pill <%= String(tk.status).replace(/\s+/g, '-') %>"><%= st(tk.status) %></span></td>
-        <td><%= st(tk.priority) %></td>
-        <td><%= fmtDate(tk.lastreply) %></td>
+      <tr role="row" data-subject="<%= String(tk.subject||'').toLowerCase() %>" data-status="<%= String(tk.status||'').toLowerCase().replace(/[\s-]+/g,'-') %>">
+        <td role="cell"><a class="cell-main" href="/tickets/<%= tk.id %>"><%= tk.subject %></a><span class="cell-sub">#<%= tk.tid || tk.id %></span></td>
+        <td role="cell" data-label="<%= t('col.status') %>"><span class="pill <%= String(tk.status).replace(/\s+/g, '-') %>"><%= st(tk.status) %></span></td>
+        <td role="cell" data-label="<%= t('tix.priority') %>"><%= st(tk.priority) %></td>
+        <td role="cell" data-label="<%= t('tix.lastReply') %>"><%= fmtDate(tk.lastreply) %></td>
       </tr>
     <% }) %>
     </tbody>

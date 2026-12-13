@@ -850,7 +850,7 @@ router.get('/domains/:id/dns', async (req, res) => {
     }
     res.render('domain-dns', {
       title: `DNS — ${domain.domainname || 'Domain'}`,
-      domain, records, dnsError: dnsError || (req.query.error ? decodeURIComponent(req.query.error) : null),
+      domain, records, supported: true, dnsError: dnsError || (req.query.error ? decodeURIComponent(req.query.error) : null),
       saved: req.query.saved === '1',
     });
   } catch (e) { res.render('error', { title: 'DNS', message: e.message, back: '/domains' }); }
@@ -876,7 +876,10 @@ router.post('/domains/:id/dns', async (req, res) => {
       const address = String(addresses[i] || '').trim();
       if (!type || !address) continue;
       const rec = { hostname: String(hostnames[i] || '').trim(), type, address, ttl: parseInt(ttls[i], 10) || 3600 };
-      if (type === 'MX') rec.priority = parseInt(priorities[i], 10) || 10;
+      if (type === 'MX') {
+        const pri = parseInt(priorities[i], 10);
+        rec.priority = Number.isNaN(pri) ? 10 : pri; // 0 is a valid MX priority
+      }
       records.push(rec);
     }
 

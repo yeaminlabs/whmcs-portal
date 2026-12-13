@@ -17,23 +17,23 @@
 <% } else { %>
 <div class="panel">
   <div class="list-toolbar">
-    <input class="list-search" type="search" placeholder="Search domains…" id="dom-search">
+    <input class="list-search" type="search" placeholder="<%= t('dom.search') %>…" aria-label="<%= t('dom.search') %>" id="dom-search">
     <div class="list-filter-btns">
       <button class="filter-btn" aria-pressed="true" data-filter="all">All (<%= domains.length %>)</button>
       <button class="filter-btn" aria-pressed="false" data-filter="Active">Active</button>
       <button class="filter-btn" aria-pressed="false" data-filter="Expired">Expired</button>
     </div>
   </div>
-  <div class="pad"><table id="dom-table">
-    <thead><tr><th><%= t('col.domain') %></th><th><%= t('col.status') %></th><th><%= t('col.expires') %></th><th><%= t('dom.autoRenew') %></th><th><span class="sr-only"><%= t('col.actions') %></span></th></tr></thead>
-    <tbody>
+  <div class="pad"><table class="stack-table" role="table" id="dom-table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader"><%= t('col.domain') %></th><th role="columnheader"><%= t('col.status') %></th><th role="columnheader"><%= t('col.expires') %></th><th role="columnheader"><%= t('dom.autoRenew') %></th><th role="columnheader"><span class="sr-only"><%= t('col.actions') %></span></th></tr></thead>
+    <tbody role="rowgroup">
     <% domains.forEach(d => { %>
-      <tr data-name="<%= String(d.domainname||'').toLowerCase() %>" data-status="<%= d.status %>">
-        <td class="mono"><%= d.domainname %></td>
-        <td><span class="pill <%= d.status %>"><%= st(d.status) %></span></td>
-        <td><%= fmtDate(d.expirydate) %></td>
-        <td><% if (String(d.donotrenew) === '1') { %><span style="color:var(--g500)"><%= t('common.off') %></span><% } else { %><span style="color:var(--ok)"><%- icon('check') %> <%= t('common.on') %></span><% } %></td>
-        <td><a class="row-link" href="/domains/<%= d.id %>"><%= t('common.manage') %></a></td>
+      <tr role="row" data-name="<%= String(d.domainname||'').toLowerCase() %>" data-status="<%= d.status %>">
+        <td role="cell" class="mono"><%= d.domainname %></td>
+        <td role="cell" data-label="<%= t('col.status') %>"><span class="pill <%= d.status %>"><%= st(d.status) %></span></td>
+        <td role="cell" data-label="<%= t('col.expires') %>"><%= fmtDate(d.expirydate) %></td>
+        <td role="cell" data-label="<%= t('dom.autoRenew') %>"><% if (String(d.donotrenew) === '1') { %><span style="color:var(--g500)"><%= t('common.off') %></span><% } else { %><span style="color:var(--ok)"><%- icon('check') %> <%= t('common.on') %></span><% } %></td>
+        <td role="cell" class="stack-actions"><a class="row-link" href="/domains/<%= d.id %>"><%= t('common.manage') %></a></td>
       </tr>
     <% }) %>
     </tbody>
