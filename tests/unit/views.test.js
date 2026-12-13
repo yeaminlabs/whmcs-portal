@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const ejs = require('ejs');
+const en = require('../../src/i18n/en');
+const bn = require('../../src/i18n/bn');
 
 const VIEWS = path.join(__dirname, '../../views');
 
@@ -66,6 +68,25 @@ async function render(file, locals) {
 }
 
 describe('new views compile and render', () => {
+  test.each([
+    ['English', en, 'Google connections are in beta', 'Google may show a warning during setup.', 'Privacy Policy', '.'],
+    ['Bangla', bn, 'গুগল সংযোগ সুবিধাটি বিটা পর্যায়ে রয়েছে', 'Google একটি সতর্কবার্তা দেখাতে পারে।', 'গোপনীয়তা নীতি', 'অনুযায়ী পরিচালনা করি।'],
+  ])('Google connections page shows the localized beta notice and real privacy link (%s)', async (_language, strings, title, warning, policy, suffix) => {
+    const html = await render('google-tools.ejs', {
+      ...baseLocals,
+      t: (key) => strings[key] || key,
+      connected: [],
+      privacyUrl: 'https://billing.example.test/privacypolicy.php',
+    });
+    expect(html).toContain('class="gc-notice"');
+    expect(html).toContain(title);
+    expect(html).toContain(warning);
+    expect(html).toContain(`<a href="https://billing.example.test/privacypolicy.php">${policy}</a>`);
+    expect(html).toContain(suffix);
+    const notice = html.match(/<aside class="gc-notice"[\s\S]*?<\/aside>/)?.[0] || '';
+    expect(notice).not.toContain('href="/store"');
+  });
+
   test('forgot-password.ejs compiles and renders', async () => {
     const html = await render('forgot-password.ejs', baseLocals);
     expect(html).toContain('Forgot password');

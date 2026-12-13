@@ -15,6 +15,14 @@ const doneCount = tools.filter((tl) => connected.includes(tl.key)).length;
   <span class="gc-count"><%= doneCount %> / <%= tools.length %> <%= t('gt.connectedLower') %></span>
 </header>
 
+<aside class="gc-notice" aria-labelledby="gc-beta-title" role="note">
+  <span class="gc-notice-icon" aria-hidden="true"><%- icon('alert') %></span>
+  <div>
+    <strong id="gc-beta-title"><%= t('gt.betaTitle') %></strong>
+    <p><%= t('gt.betaBody') %> <%= t('gt.betaPrivacyPrefix') %> <a href="<%= privacyUrl || '/privacypolicy.php' %>"><%= t('auth.privacy') %></a><%= t('gt.betaPrivacySuffix') %></p>
+  </div>
+</aside>
+
 <ul class="gc-list" aria-labelledby="gt-title">
   <% tools.forEach((tl, i) => { const on = connected.includes(tl.key); %>
   <li class="gc-row<%= on ? ' is-on' : '' %>" style="--i:<%= i %>">
