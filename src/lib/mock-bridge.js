@@ -148,7 +148,7 @@ function serviceOf(row) {
     server: hosting ? { name: 'usa1', hostname: 'usa1.snbdhost.com', ip: '104.21.32.18' } : null,
     nameservers: hosting ? ['ns1.snbdhost.com', 'ns2.snbdhost.com'] : [],
     diskusage: hosting ? 412 : null, disklimit: hosting ? 1024 : null,
-    bwusage: hosting ? 8360 : null, bwlimit: hosting ? 0 : null,
+    bwusage: hosting ? 8360 : null, bwlimit: hosting ? 10240 : null,
     lastupdate: hosting ? '2026-11-09 03:00:00' : null,
   };
 }
@@ -160,7 +160,7 @@ async function view({ clientId, serviceId }) {
   const service = serviceOf(row);
   const kind = kindOf({ module });
   const sso = module === 'cpanel'
-    ? [{ app: '', label: 'cPanel' }, { app: 'Email_Webmail', label: 'Webmail' }]
+    ? CPANEL_APPS.map((app) => ({ app, label: app || 'cPanel' }))
     : module === 'snbdpanel' ? [{ app: '', label: 'Control panel' }] : [];
   const panel = kind === 'hosting' ? panelFor(101, service) : panelFor(row.id, service);
   return {

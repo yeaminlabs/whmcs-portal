@@ -121,6 +121,7 @@ app.use((req, res, next) => {
   res.locals.usNetworks = brandmarks.usNetworks;
   res.locals.money = money;
   res.locals.googleClientId = config.googleClientId;
+  res.locals.privacyUrl = config.privacyUrl || (config.whmcsUrl ? config.whmcsUrl + '/privacypolicy.php' : '/store');
   next();
 });
 

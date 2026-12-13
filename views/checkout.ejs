@@ -25,8 +25,8 @@ const pmName = String(o.paymentmethod.name || o.paymentmethod.module).split('|')
       </dl>
       <% if (o.discount) { %>
         <div><dt><%= t('checkout.promoRow', { code: o.promocode }) %></dt><dd>−<%= money(o.discount.amount, o.prefix) %><% if (o.discount.percent) { %> (<%= o.discount.percent %>%)<% } %></dd></div>
-      <% } else if (order.promocode) { %><p class="sum-note"><%= t('checkout.promoApplied', { code: order.promocode }) %></p><% } %>
-      <div class="sum-total"><span><%= t('pub.total') %></span><strong><%= money(o.total, o.prefix) %></strong></div>
+      <% } else if (order.promocode) { %><p class="sum-note"><%= t(o.promoUnverified ? 'checkout.promoUnverified' : 'checkout.promoApplied', { code: order.promocode }) %></p><% } %>
+      <div class="sum-total"><span><%= t(o.promoUnverified ? 'checkout.totalBeforePromo' : 'pub.total') %></span><strong><%= money(o.total, o.prefix) %></strong></div>
       <% if (billedNote) { %><p class="sum-bill"><%= billedNote %></p><% } %>
       <p class="sum-note"><%= t('pub.totalNote') %></p>
     </div>

@@ -379,6 +379,7 @@ async function checkoutLocals(req, t, pending) {
     try { promo = await validatePromoCode(t, f.promocode); } catch (e) { promo = null; }
   }
   const discount = promoDiscount(promo, subtotal, cycle.setup);
+  const promoUnverified = Boolean(promo && promo.unverified);
   return {
     order: {
       group: { slug: group.slug, name: group.name },
@@ -390,6 +391,7 @@ async function checkoutLocals(req, t, pending) {
       hostname: product.kind === 'server' && f.hostname ? f.hostname : null,
       paymentmethod: { module: f.paymentmethod, name: method ? String(method.displayname || method.module).split('|')[0].trim() : f.paymentmethod },
       promocode: f.promocode || '',
+      promoUnverified,
       discount: discount.amount > 0 ? discount : null,
       total: Math.max(0, subtotal - discount.amount),
       editUrl: `/store/${encodeURIComponent(group.slug)}/${encodeURIComponent(product.slug)}?cycle=${cycle.id}`,

@@ -13,7 +13,7 @@
 </footer>
 <% } else { %>
     </main>
-    <footer class="auth-foot"><a href="/store">Privacy Policy</a><span>© <%= new Date().getFullYear() %> SNBD HOST</span></footer>
+    <footer class="auth-foot"><a href="<%= (typeof privacyUrl !== 'undefined' && privacyUrl) || '/store' %>"><%= t('auth.privacy') %></a><span>© <%= new Date().getFullYear() %> SNBD HOST</span></footer>
   </div>
   </div>
 </div>

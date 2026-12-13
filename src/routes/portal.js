@@ -407,8 +407,10 @@ router.post('/tickets/new', async (req, res) => {
     const subject = cleanStr(req.body.subject, 200);
     const message = cleanStr(req.body.message, 5000);
     const priority = ['Low', 'Medium', 'High'].includes(req.body.priority) ? req.body.priority : 'Medium';
+    const depts = await globalData('GetSupportDepartments', 60 * MIN).catch(() => null);
+    const departments = listOf(depts, 'departments');
     if (!subject || !message) {
-      return res.status(400).render('ticket-new', { title: 'Open Ticket', error: 'Subject and message are required.', departments: [] });
+      return res.status(400).render('ticket-new', { title: 'Open Ticket', error: 'Subject and message are required.', departments });
     }
     // Never send `admin`: the client serialises every value as text, and WHMCS (PHP) reads the text
     // "false" as true, which opens the ticket as the API admin instead of as the customer.
@@ -417,11 +419,12 @@ router.post('/tickets/new', async (req, res) => {
       deptid, subject, message, priority,
     });
     if (data.result !== 'success') {
-      return res.status(400).render('ticket-new', { title: 'Open Ticket', error: data.message || 'Could not open ticket.', departments: [] });
+      return res.status(400).render('ticket-new', { title: 'Open Ticket', error: data.message || 'Could not open ticket.', departments });
     }
     res.redirect('/tickets');
   } catch (e) {
-    res.status(500).render('ticket-new', { title: 'Open Ticket', error: e.message, departments: [] });
+    const depts = await globalData('GetSupportDepartments', 60 * MIN).catch(() => null);
+    res.status(500).render('ticket-new', { title: 'Open Ticket', error: e.message, departments: listOf(depts, 'departments') });
   }
 });
 
@@ -569,7 +572,7 @@ router.post('/profile', async (req, res) => {
     if (data.result !== 'success') throw new Error(data.message || 'Update failed');
     res.redirect('/profile?updated=1');
   } catch (e) {
-    res.render('profile', { title: 'Profile', customer: req.body, authProvider: req.session.authProvider || 'password', updated: false, error: e.message });
+    res.render('profile', { title: 'Profile', customer: req.body, authProvider: req.session.authProvider || 'password', countries, updated: false, error: e.message, verify: null });
   }
 });
 

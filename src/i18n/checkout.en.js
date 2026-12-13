@@ -10,6 +10,8 @@ module.exports = {
   'checkout.domainOwn': 'Use {domain} (a domain you already own)',
   'checkout.billedIn': 'Invoice will be in {code}',
   'checkout.promoApplied': 'Promo code {code} will be applied to the invoice.',
+  'checkout.promoUnverified': 'Promo code {code} has been applied. The final amount due will be calculated at billing.',
+  'checkout.totalBeforePromo': 'Total (before promo)',
   'checkout.promoRow': 'Promo {code}',
   'checkout.regInvalid': 'Enter your first and last name, a valid email and a password of at least 8 characters.',
   'checkout.regFailed': 'We could not create your account. Please try again.',
