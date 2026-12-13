@@ -466,6 +466,19 @@ test('generic module gets panel {}', function () {
     same('{"x":{}}', Response::encode(['x' => $data['panel']]), 'encodes {}');
 });
 
+test('user.password.change updates only the authenticated user who owns the client', function () {
+    $w = new World();
+    $good = $w->send(['op' => 'user.password.change', 'clientId' => 12, 'userId' => 1, 'password' => 'ChangeMe9988']);
+    same(200, $good[0], 'owner call status');
+    same(true, $good[1]['ok'], 'owner call accepted');
+    same(['updated' => true], $good[1]['data'], 'change confirmed');
+    same('ChangeMe9988', FakeWhmcsUser::$passwords[1], 'WHMCS user model received the password');
+
+    $bad = $w->send(['op' => 'user.password.change', 'clientId' => 99, 'userId' => 1, 'password' => 'ShouldNotApply9988']);
+    same('not_found', errorCode($bad[1]), 'non-owned account rejected');
+    same('ChangeMe9988', FakeWhmcsUser::$passwords[1], 'rejected call did not change password');
+});
+
 test('vps panel (Hetzner) has the full shape', function () {
     $w = new World();
     $info = ['status' => 'running', 'name' => 'srv1', 'public_net' => ['ipv4' => ['ip' => '9.9.9.9'], 'ipv6' => ['ip' => '2a01::/64']],

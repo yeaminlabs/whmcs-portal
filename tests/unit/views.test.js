@@ -86,6 +86,7 @@ describe('new views compile and render', () => {
     expect(html).not.toContain('/security/2fa/disable');
     expect(html).not.toContain('action=twofactor');
     expect(html).toContain('/forgot-password');
+    expect(html).toContain("fetchJson('/api/2fa/setup', {})");
   });
 
   test('security.ejs shows remove action and backup count when 2FA is on', async () => {

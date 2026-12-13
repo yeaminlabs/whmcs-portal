@@ -416,6 +416,15 @@ async function domainDnsSave({ clientId, domainId, records }) {
   return { records: mockDnsStore[domainId] };
 }
 
+async function userPasswordChange({ clientId, userId, password }) {
+  if (!clientId || Number(userId) !== Number(clientId) || typeof password !== 'string' || !password) {
+    throw bridgeError('not_found', 'The authenticated user does not own this client account');
+  }
+  const result = await mock.ChangeUserPassword({ userId, password });
+  if (result.result !== 'success') throw bridgeError('internal', result.message || 'Password update failed');
+  return { updated: true };
+}
+
 const OPS = {
   ping: async () => ({ version: '1.0.0', whmcs: '8.13.1', modules: ['cpanel', 'snbd_n8n', 'openclaw_n8n', 'hermesagent', 'ArkHostHetznerVPS', 'pvewhmcs', 'snbdpanel'] }),
   batch, dashboard,
@@ -425,6 +434,7 @@ const OPS = {
   'whmcs.sso': whmcsSso,
   'domain.dns.get': domainDnsGet,
   'domain.dns.save': domainDnsSave,
+  'user.password.change': userPasswordChange,
 };
 
 module.exports = async function mockBridge(op, body = {}) {

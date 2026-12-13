@@ -77,6 +77,15 @@ beforeEach(() => {
 });
 
 describe('2FA JSON API', () => {
+  test('setup starts through POST, the method used by the security page', async () => {
+    await withSession(async (cookie) => {
+      expect((await get('/api/2fa/setup', cookie)).status).toBe(404);
+      const r = await postJson('/api/2fa/setup', {}, cookie);
+      expect(r.status).toBe(200);
+      expect(parse(r).qr).toMatch(/^data:image\/png;base64,/);
+    });
+  });
+
   test('status reports not enabled before setup', async () => {
     await withSession(async (cookie) => {
       const r = await get('/api/2fa/status', cookie);

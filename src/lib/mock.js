@@ -12,6 +12,10 @@ const BDT = (monthly, annually, triennially, setup = 0) => ({
   USD: table('$', 'USD', usd(monthly), usd(annually), usd(triennially), usd(setup)),
 });
 const STORE = 'https://portal.snbdhost.com/store';
+const mockPasswords = new Map([
+  ['demo@example.com', 'demo1234'],
+  ['new@example.com', 'demo1234'],
+]);
 const products = [
   { pid: 42, gid: 1, type: 'hostingaccount', module: 'cpanel', paytype: 'recurring', name: 'USA-01 Starter', slug: 'starter', product_url: `${STORE}/usa-shared-hosting/starter`,
     description: '<strong>1 GB NVMe SSD Storage</strong><br />\r\n<strong>50 GB Bandwidth</strong> (Hard Limit)<br />\r\n<strong>512 MB CloudLinux RAM</strong><br />\r\n<strong>LiteSpeed</strong> + LSCache Enabled<br />\r\n<strong>Free SSL</strong> (Let’s Encrypt)',
@@ -69,7 +73,7 @@ const products = [
 
 const handlers = {
   async ValidateLogin(params) {
-    if (params.email === 'demo@example.com' && params.password2 === 'demo1234') {
+    if (params.email === 'demo@example.com' && params.password2 === mockPasswords.get('demo@example.com')) {
       return ok({ userid: 1, firstname: 'Demo', lastname: 'User', email: 'demo@example.com' });
     }
     return { result: 'error', message: 'Email or password is incorrect' };
@@ -190,6 +194,12 @@ const handlers = {
   async UpdateClient() {
     return ok({ clientid: 1 });
   },
+  async ChangeUserPassword(params) {
+    const email = { 1: 'demo@example.com', 2: 'new@example.com' }[Number(params.userId)];
+    if (!email || !params.password) return { result: 'error', message: 'User not found' };
+    mockPasswords.set(email, String(params.password));
+    return ok({ user_id: Number(params.userId) });
+  },
   async AddClient(params) {
     if (!params.email || !params.password2) return { result: 'error', message: 'Missing fields' };
     return ok({ clientid: 2, firstname: params.firstname || 'New', lastname: params.lastname || 'User' });
@@ -286,7 +296,7 @@ Object.assign(handlers, {
     return ok({ totalresults: users.length, users });
   },
   async ValidateLogin(params) {
-    if (params.email === 'new@example.com' && params.password2 === 'demo1234') return ok({ userid: 2, firstname: 'New', lastname: 'Client', email: 'new@example.com' });
+    if (params.email === 'new@example.com' && params.password2 === mockPasswords.get('new@example.com')) return ok({ userid: 2, firstname: 'New', lastname: 'Client', email: 'new@example.com' });
     return base.ValidateLogin(params);
   },
   async GetClientsDetails(params) {

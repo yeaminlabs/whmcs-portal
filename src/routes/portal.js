@@ -1024,6 +1024,7 @@ router.get('/emails', async (req, res) => {
 });
 router.post('/security', async (req, res) => {
   const fail = (error) => res.status(422).render('security', { title: 'Security', error, done: false, twoFactor: store.status(req.session.clientId).enabled, backupCodesLeft: 0, tfNotice: null });
+  if (req.session.impersonating) return fail(res.locals.t('err.pwFail'));
   try {
     const current = String(req.body.currentpw || '');
     const next = String(req.body.newpw || '');
@@ -1031,8 +1032,19 @@ router.post('/security', async (req, res) => {
     if (next !== String(req.body.confirmpw || '')) return fail(res.locals.t('err.pwMatch'));
     const check = await whmcs.call('ValidateLogin', { email: req.session.clientEmail, password2: current });
     if (check.result !== 'success') return fail(res.locals.t('err.pwCurrent'));
-    const data = await whmcs.call('UpdateClient', { clientid: req.session.clientId, password2: next });
-    if (data.result !== 'success') return fail(data.message || res.locals.t('err.pwFail'));
+    // WHMCS 8+ stores login credentials on User records. UpdateClient ignores
+    // password2, so use the signed bridge operation that invokes the WHMCS
+    // User model and verifies it belongs to this client account.
+    const changed = await bridge('user.password.change', {
+      clientId: Number(req.session.clientId), userId: Number(check.userid), password: next,
+    });
+    if (!changed || changed.updated !== true) return fail(res.locals.t('err.pwFail'));
+    // Treat the API's mutation response as provisional until the new credential
+    // successfully authenticates against WHMCS.
+    const verified = await whmcs.call('ValidateLogin', { email: req.session.clientEmail, password2: next });
+    if (verified.result !== 'success' || Number(verified.userid) !== Number(check.userid)) {
+      return fail(res.locals.t('err.pwFail'));
+    }
     res.render('security', { title: 'Security', error: null, done: true, twoFactor: store.status(req.session.clientId).enabled, backupCodesLeft: 0, tfNotice: null });
   } catch (e) { fail(res.locals.t('err.pwFail')); }
 });

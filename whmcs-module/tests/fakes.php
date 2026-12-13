@@ -28,6 +28,26 @@ function decrypt($value)
     return strncmp($value, 'enc:', 4) === 0 ? (string) base64_decode(substr($value, 4)) : '';
 }
 
+final class FakeWhmcsUser
+{
+    public static array $passwords = [1 => 'before'];
+    public int $id;
+    private function __construct(int $id) { $this->id = $id; }
+    public static function find(int $id): ?self { return $id === 1 ? new self($id) : null; }
+    public function updatePassword(string $password): void { self::$passwords[$this->id] = $password; }
+}
+
+final class FakeWhmcsClient
+{
+    public int $id;
+    private function __construct(int $id) { $this->id = $id; }
+    public static function find(int $id): ?self { return in_array($id, [12, 99], true) ? new self($id) : null; }
+    public function isOwnedBy(FakeWhmcsUser $user): bool { return $this->id === 12 && $user->id === 1; }
+}
+
+class_alias(FakeWhmcsUser::class, 'WHMCS\\User\\User');
+class_alias(FakeWhmcsClient::class, 'WHMCS\\User\\Client');
+
 final class FakeStore implements Store
 {
     public array $settings = [];
@@ -63,6 +83,7 @@ final class FakeStore implements Store
         return ($s !== null && $s['userid'] === $clientId) ? $s : null;
     }
     public function invoiceOwner(int $invoiceId): ?int { return $this->invoices[$invoiceId] ?? null; }
+    public function domainOwner(int $domainId): ?int { return null; }
     public function ticketOwner(?int $ticketId, ?string $ticketNumber): ?int { return $this->tickets[$ticketId ?? 0] ?? null; }
     public function activeModules(): array { return ['cpanel', 'snbd_n8n']; }
     public function whmcsVersion(): string { return '8.13.1-release.1'; }

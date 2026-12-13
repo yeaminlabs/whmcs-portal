@@ -12,7 +12,7 @@ final class Ops
     public const VERSION = '1.0.0';
     public const MAX_BATCH = 12;
 
-    public const OPS = ['ping', 'batch', 'dashboard', 'service.view', 'service.action', 'service.sso', 'whmcs.sso', 'domain.dns.get', 'domain.dns.save'];
+    public const OPS = ['ping', 'batch', 'dashboard', 'service.view', 'service.action', 'service.sso', 'whmcs.sso', 'domain.dns.get', 'domain.dns.save', 'user.password.change'];
 
     private Actions $actions;
     private Panels $panels;
@@ -51,7 +51,32 @@ final class Ops
             'whmcs.sso' => $this->whmcsSso($clientId, $body['path'] ?? null),
             'domain.dns.get' => $this->domainDnsGet($clientId, self::domainId($body)),
             'domain.dns.save' => $this->domainDnsSave($clientId, self::domainId($body), $body),
+            'user.password.change' => $this->userPasswordChange($clientId, $body),
         };
+    }
+
+    /** Change the authenticated WHMCS user's password for their owned client account. */
+    private function userPasswordChange(int $clientId, array $body): array
+    {
+        $userId = $body['userId'] ?? null;
+        $password = $body['password'] ?? null;
+        if ((!is_int($userId) && !(is_string($userId) && ctype_digit($userId))) || (int) $userId <= 0) {
+            throw BridgeError::badRequest('userId must be a positive integer.');
+        }
+        if (!is_string($password) || $password === '' || strlen($password) > 512) {
+            throw BridgeError::badRequest('A valid password is required.');
+        }
+        if (!class_exists('\\WHMCS\\User\\User') || !class_exists('\\WHMCS\\User\\Client')) {
+            throw new BridgeError('internal', 'WHMCS user password support is unavailable.');
+        }
+        $user = \WHMCS\User\User::find((int) $userId);
+        $client = \WHMCS\User\Client::find($clientId);
+        if (!$user || !$client || !$client->isOwnedBy($user)) {
+            throw BridgeError::notFound('The authenticated user does not own this client account.');
+        }
+        // WHMCS owns password policy, hashing, history, and its change hooks.
+        $user->updatePassword($password);
+        return ['updated' => true];
     }
 
     public static function clientId(array $body): int

@@ -225,7 +225,9 @@ const fetchJson = async (path, body) => {
   // Open setup flow
   $('tfSetupOpen')?.addEventListener('click', async () => {
     hide($('tfSetupOpen')); show($('tfSetupLoading')); hide($('tfSetupError'));
-    const { ok, data } = await fetchJson('/api/2fa/setup');
+    // Starting enrollment creates a short-lived secret in the session, so use
+    // POST to match the API route (and avoid a GET/POST mismatch).
+    const { ok, data } = await fetchJson('/api/2fa/setup', {});
     hide($('tfSetupLoading'));
     if (!ok) { setError('tfSetupError', data.error || 'Setup failed.'); show($('tfSetupOpen')); return; }
     $('tfQrImg').src = data.qr;

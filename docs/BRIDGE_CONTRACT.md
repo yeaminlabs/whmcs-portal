@@ -157,6 +157,12 @@ Request `{ "op": "whmcs.sso", "clientId": 12, "path": "clientarea.php?action=pro
 `{ "url": "https://portal.snbdhost.com/oauth/singlesignon.php?..." }` via `localAPI('CreateSsoToken')`.
 `path` must start with `clientarea.php` or `viewinvoice.php`.
 
+### `user.password.change`
+Request `{ "op": "user.password.change", "clientId": 12, "userId": 34, "password": "…" }`.
+The bridge confirms the WHMCS User owns the specified client account, then uses WHMCS's User model
+to apply its password hashing, history, validation, and change hooks. Password fields are masked
+in bridge logs. The portal only reports success after WHMCS authenticates the new password.
+
 ## Install / activation (WHMCS side)
 
 - Files live in `modules/addons/snbd_portal_bridge/` of the WHMCS root.
