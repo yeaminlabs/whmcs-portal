@@ -7,7 +7,8 @@ const countries = require('i18n-iso-countries');
 const { requireLogin } = require('../middleware/auth');
 const config = require('../config');
 const gtokens = require('../lib/google-tokens');
-const { cached, invalidate } = require('../lib/cache');
+const { cached } = require('../lib/cache');
+const { revokeAtGoogle, clearCachedData } = require('../lib/google-connections');
 
 const router = express.Router();
 
@@ -118,20 +119,6 @@ router.get('/callback', async (req, res) => {
   }
 });
 
-/** Ask Google to revoke the grant. Best effort: a failure must not block disconnecting. */
-async function revokeAtGoogle(token) {
-  const value = token && (token.refresh_token || token.access_token);
-  if (!value) return false;
-  try {
-    await axios.post('https://oauth2.googleapis.com/revoke', new URLSearchParams({ token: value }).toString(), {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Per-session CSRF token for the disconnect form. Only the disconnect POST uses it. */
 function csrfToken(req) {
   if (!req.session.googleCsrf) req.session.googleCsrf = crypto.randomBytes(32).toString('hex');
@@ -169,8 +156,7 @@ router.post('/disconnect/:tool', requireLogin, async (req, res) => {
     await revokeAtGoogle(removed);
   }
   // Drop cached Search Console responses so a disconnected account's data is not served from memory.
-  invalidate(`sc:sites:${clientId}`);
-  invalidate(`sc:data:${clientId}:*`);
+  clearCachedData(clientId);
   req.session.flash = { type: 'success', message: 'Google tool disconnected.' };
   res.redirect('/google/tools');
 });
