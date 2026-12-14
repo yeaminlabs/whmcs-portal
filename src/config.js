@@ -9,6 +9,9 @@ const config = {
   sessionSecret: process.env.SESSION_SECRET || 'dev-only-change-me',
   ssoSharedSecret: process.env.SSO_SHARED_SECRET || '',
   whmcsUrl: (process.env.WHMCS_URL || '').replace(/\/+$/, ''),
+  // Public WHMCS address served to customers (e.g. https://portal.snbdhost.com).
+  // WHMCS_URL can be an internal loopback; this is the outward-facing address for links.
+  whmcsPublicUrl: (process.env.WHMCS_PUBLIC_URL || '').replace(/\/+$/, ''),
   // Public WHMCS address for reading store pages; leave empty to use the one in WHMCS's product URLs.
   whmcsStoreUrl: (process.env.WHMCS_STORE_URL || '').replace(/\/+$/, ''),
   privacyUrl: process.env.PRIVACY_URL || '',

@@ -215,7 +215,8 @@ router.get('/admin/impersonate', async (req, res) => {
     req.session.authProvider = 'admin_impersonation';
     req.session.impersonating = true;
     req.session.impersonatingName = req.session.clientName;
-    req.session.impersonatingBack = `${config.whmcsUrl}/index.php?rp=/admin/clients/profile/${clientId}`;
+    const whmcsPublic = config.whmcsPublicUrl || config.whmcsStoreUrl || config.whmcsUrl;
+    req.session.impersonatingBack = `${whmcsPublic}/index.php?rp=/admin/clients/profile/${clientId}`;
     res.redirect(303, safeNext(next || '/dashboard'));
   } catch (e) {
     res.status(500).render('error', { title: 'Admin login failed', message: e.message || 'Could not start portal session for this client.', back: '/login' });
