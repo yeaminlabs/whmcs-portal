@@ -25,6 +25,8 @@
 .is-on .gc-state{color:#26704E}
 .is-on .gc-state i{background:#26704E;animation:gcPulse 2s infinite}
 .gc-actions{display:flex;align-items:center;gap:.5rem}
+.gc-form{margin:0;display:inline-flex}
+button.gc-btn{font-family:inherit;cursor:pointer}
 .gc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.5rem;padding:.5rem 1.1rem;border-radius:12px;background:#BE3045;border:1px solid #BE3045;color:#fff;font-size:.875rem;font-weight:700;text-decoration:none;transition:background .18s,transform .18s}
 .gc-btn:hover{background:#A1263A;border-color:#A1263A;color:#fff;transform:translateY(-1px)}
 .gc-btn.ghost{background:#fff;color:#30292E;border-color:#E1DAD4}

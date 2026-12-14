@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const express = require('express');
 const axios = require('axios');
 const countries = require('i18n-iso-countries');
@@ -131,8 +132,31 @@ async function revokeAtGoogle(token) {
   }
 }
 
-router.get('/disconnect/:tool', requireLogin, async (req, res) => {
+/** Per-session CSRF token for the disconnect form. Only the disconnect POST uses it. */
+function csrfToken(req) {
+  if (!req.session.googleCsrf) req.session.googleCsrf = crypto.randomBytes(32).toString('hex');
+  return req.session.googleCsrf;
+}
+
+function csrfValid(req) {
+  const sent = req.body && typeof req.body._csrf === 'string' ? req.body._csrf : '';
+  const expected = req.session.googleCsrf || '';
+  if (!sent || !expected) return false;
+  const a = Buffer.from(sent);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Disconnecting changes state, so it is POST-only. A GET (old bookmark or link) changes nothing.
+router.get('/disconnect/:tool', requireLogin, (req, res) => {
+  res.redirect('/google/tools');
+});
+
+router.post('/disconnect/:tool', requireLogin, async (req, res) => {
   const tool = req.params.tool;
+  if (!csrfValid(req)) {
+    return res.status(403).render('error', { title: 'Error', message: 'Your session form expired. Go back and try again.', back: '/google/tools' });
+  }
   if (!['analytics', 'searchconsole'].includes(tool)) {
     return res.status(400).render('error', { title: 'Error', message: 'Unknown tool.', back: '/google/tools' });
   }
@@ -306,6 +330,7 @@ router.get('/tools', requireLogin, async (req, res) => {
     connected,
     hasAnalytics: connected.includes('analytics'),
     hasSearchConsole: connected.includes('searchconsole'),
+    csrfToken: csrfToken(req),
   });
 });
 

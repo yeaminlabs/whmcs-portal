@@ -38,12 +38,12 @@ async function render(file, locals) {
 
 function disconnectHandler() {
   for (const layer of googleRouter.stack) {
-    if (layer.route && layer.route.path === '/disconnect/:tool') {
+    if (layer.route && layer.route.path === '/disconnect/:tool' && layer.route.methods.post) {
       const stack = layer.route.stack;
       return stack[stack.length - 1].handle;
     }
   }
-  throw new Error('disconnect route not found');
+  throw new Error('POST disconnect route not found');
 }
 
 function mockRes() {
@@ -93,7 +93,22 @@ describe('public privacy policy', () => {
 describe('disconnect a Google tool', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  const req = (tool, clientId = 'c1') => ({ session: { clientId }, params: { tool } });
+  const CSRF = 'a'.repeat(64);
+  const req = (tool, clientId = 'c1', opts = {}) => ({
+    method: 'POST',
+    session: { clientId, googleCsrf: 'sessionCsrf' in opts ? opts.sessionCsrf : CSRF },
+    params: { tool },
+    body: (('csrf' in opts) ? opts.csrf : CSRF) === null ? {} : { _csrf: ('csrf' in opts) ? opts.csrf : CSRF },
+  });
+  const routeHandler = (method, routePath) => {
+    for (const layer of googleRouter.stack) {
+      if (layer.route && layer.route.path === routePath && layer.route.methods[method]) {
+        const stack = layer.route.stack;
+        return stack[stack.length - 1].handle;
+      }
+    }
+    throw new Error(`${method} ${routePath} not found`);
+  };
 
   test('rejects an unknown tool without touching stored tokens', async () => {
     const res = mockRes();
@@ -140,6 +155,48 @@ describe('disconnect a Google tool', () => {
     expect(res.redirect).toHaveBeenCalledWith('/google/tools');
   });
 
+  test('GET no longer changes state: it only redirects to the tools page', () => {
+    const res = mockRes();
+    routeHandler('get', '/disconnect/:tool')({ method: 'GET', session: { clientId: 'c1' }, params: { tool: 'analytics' }, query: {} }, res);
+    expect(res.redirect).toHaveBeenCalledWith('/google/tools');
+    expect(gtokens.del).not.toHaveBeenCalled();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  test('POST without a CSRF token is rejected and changes nothing', async () => {
+    gtokens.get.mockReturnValue({ analytics: { access_token: 'AT', refresh_token: 'RT' } });
+    const res = mockRes();
+    await disconnectHandler()(req('analytics', 'c1', { csrf: null }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(gtokens.del).not.toHaveBeenCalled();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  test('POST with a wrong CSRF token is rejected', async () => {
+    const res = mockRes();
+    await disconnectHandler()(req('analytics', 'c1', { csrf: 'b'.repeat(64) }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(gtokens.del).not.toHaveBeenCalled();
+  });
+
+  test('POST when the session has no token yet is rejected', async () => {
+    const res = mockRes();
+    await disconnectHandler()(req('analytics', 'c1', { sessionCsrf: undefined }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(gtokens.del).not.toHaveBeenCalled();
+  });
+
+  test('the disconnect form posts the session token and no link triggers a state change', async () => {
+    const html = await render('google-tools.ejs', {
+      connected: ['analytics'], csrfToken: 'tok123',
+      session: { clientId: 1, clientName: 'Demo', clientEmail: 'demo@example.com', clientPicture: null, twoFactor: false },
+      publicPage: false,
+    });
+    expect(html).toContain('<form method="post" action="/google/disconnect/analytics"');
+    expect(html).toContain('name="_csrf" value="tok123"');
+    expect(html).not.toContain('href="/google/disconnect/');
+  });
+
   test('clears cached Search Console responses for this account only', async () => {
     const loader = jest.fn(async () => 'fresh');
     await cached('sc:data:c1:site:7:date', 60000, async () => 'stale');
@@ -152,5 +209,16 @@ describe('disconnect a Google tool', () => {
     expect(loader).toHaveBeenCalledTimes(1);
     expect(await cached('sc:data:c2:site:7:date', 60000, loader)).toBe('other-account');
     expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  test('clears the cached Search Console site list for this account and keeps other accounts', async () => {
+    await cached('sc:sites:c1', 60000, async () => 'stale-sites');
+    await cached('sc:sites:c2', 60000, async () => 'other-sites');
+    gtokens.get.mockReturnValue({ searchconsole: { access_token: 'AT' } });
+    gtokens.tools.mockReturnValue([]);
+    await disconnectHandler()(req('searchconsole', 'c1'), mockRes());
+
+    expect(await cached('sc:sites:c1', 60000, async () => 'fresh-sites')).toBe('fresh-sites');
+    expect(await cached('sc:sites:c2', 60000, async () => 'unused')).toBe('other-sites');
   });
 });
