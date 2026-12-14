@@ -1,6 +1,6 @@
 <% if (session && session.clientId) { %>
     </main>
-    <footer class="foot"><span>© <%= new Date().getFullYear() %> SNBD HOST · <%= t('foot.tagline') %></span><span><a href="/kb"><%= t('nav.help') %></a> · <a href="/tickets/new"><%= t('foot.support') %></a></span></footer>
+    <footer class="foot"><span>© <%= new Date().getFullYear() %> SNBD HOST · <%= t('foot.tagline') %></span><span><a href="/kb"><%= t('nav.help') %></a> · <a href="/tickets/new"><%= t('foot.support') %></a> · <a href="/privacy"><%= t('auth.privacy') %></a></span></footer>
   </div>
 </div>
 <% } else if (typeof publicPage !== 'undefined' && publicPage) { %>
@@ -8,12 +8,12 @@
 <footer class="pubfoot">
   <div class="pubfoot-in">
     <span>© <%= new Date().getFullYear() %> SNBD HOST · <%= t('foot.tagline') %></span>
-    <nav aria-label="<%= t('pub.footLinks') %>"><a href="/store"><%= t('pub.footStore') %></a><a href="/login"><%= t('pub.login') %></a><a href="/register"><%= t('pub.create') %></a></nav>
+    <nav aria-label="<%= t('pub.footLinks') %>"><a href="/store"><%= t('pub.footStore') %></a><a href="/login"><%= t('pub.login') %></a><a href="/register"><%= t('pub.create') %></a><a href="/privacy"><%= t('auth.privacy') %></a></nav>
   </div>
 </footer>
 <% } else { %>
     </main>
-    <footer class="auth-foot"><a href="<%= (typeof privacyUrl !== 'undefined' && privacyUrl) || '/store' %>"><%= t('auth.privacy') %></a><span>© <%= new Date().getFullYear() %> SNBD HOST</span></footer>
+    <footer class="auth-foot"><a href="/privacy"><%= t('auth.privacy') %></a><span>© <%= new Date().getFullYear() %> SNBD HOST</span></footer>
   </div>
   </div>
 </div>

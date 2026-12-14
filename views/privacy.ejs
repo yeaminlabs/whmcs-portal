@@ -1,0 +1,80 @@
+<%- include('_head') %>
+<article class="legal" aria-labelledby="legal-title">
+  <header class="pagehead">
+    <div>
+      <h1 id="legal-title">Privacy Policy</h1>
+      <p class="sub">How the SNBD HOST client portal handles your information, including data from Google accounts you choose to connect.</p>
+      <p class="legal-date">Last updated: <time datetime="<%= updatedOn %>"><%= updatedOn %></time></p>
+    </div>
+  </header>
+
+  <nav class="legal-toc" aria-label="On this page">
+    <ol>
+      <li><a href="#scope">What this policy covers</a></li>
+      <li><a href="#account">Information in your account</a></li>
+      <li><a href="#google">Google accounts you connect</a></li>
+      <li><a href="#storage">Storage and security</a></li>
+      <li><a href="#disconnect">Disconnecting and deleting</a></li>
+      <li><a href="#changes">Changes and contact</a></li>
+    </ol>
+  </nav>
+
+  <section id="scope" aria-labelledby="scope-title">
+    <h2 id="scope-title">1. What this policy covers</h2>
+    <p>This policy applies to the SNBD HOST client portal at this website. It explains what the portal does with information you give us and with information from Google services you connect.</p>
+    <p>Analytics that measure visits to our public marketing website are described in our main <a href="https://snbdhost.com/privacy-policy">Privacy Policy</a>. That policy does not cover the Google connections described below.</p>
+  </section>
+
+  <section id="account" aria-labelledby="account-title">
+    <h2 id="account-title">2. Information in your account</h2>
+    <p>To run your account, the portal uses the details you provide or that come from your hosting account: name, email address, billing and contact details, service and invoice records, and support tickets. We use these to show your services, take payments, and answer support requests.</p>
+  </section>
+
+  <section id="google" aria-labelledby="google-title">
+    <h2 id="google-title">3. Google accounts you connect</h2>
+    <p>You can connect a Google account to see Google Analytics and Google Search Console information in your dashboard. Connecting is optional. Nothing is connected unless you start it.</p>
+
+    <h3>Permissions we request</h3>
+    <ul>
+      <li><strong>Google Analytics (read-only):</strong> <code>https://www.googleapis.com/auth/analytics.readonly</code></li>
+      <li><strong>Google Search Console (read-only):</strong> <code>https://www.googleapis.com/auth/webmasters.readonly</code></li>
+    </ul>
+    <p>These permissions only let us read data. We do not change, create, or delete anything in your Google Analytics or Search Console properties.</p>
+
+    <h3>What we read</h3>
+    <ul>
+      <li><strong>Analytics:</strong> the Analytics accounts and properties your Google account can access, so we can find the right property; and daily session and page-view totals for the last seven days.</li>
+      <li><strong>Search Console:</strong> the Search Console sites your Google account can access; and search performance (clicks, impressions, click-through rate, and average position) for the site you select. Depending on the view you open, this is broken down by date, search query, device, or country, over a period you choose.</li>
+    </ul>
+
+    <h3>How we use this data</h3>
+    <p>We use Google data only to show it to you inside your portal account. We do not sell it, and we do not use it for advertising. We do not share it with third parties except as needed to operate the portal, such as sending requests to Google's own APIs on your behalf.</p>
+    <p>SNBD HOST's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+  </section>
+
+  <section id="storage" aria-labelledby="storage-title">
+    <h2 id="storage-title">4. Storage and security</h2>
+    <ul>
+      <li>Your Google connection is stored as an access token and a refresh token, so the portal can read data without asking you to sign in again each time. The tokens are kept in a database file on our server, with file permissions limited to the portal service.</li>
+      <li>Search Console responses are kept in the server's memory for up to one hour so pages load quickly. They are not written to disk, and they are cleared when the server restarts.</li>
+      <li>All connections between your browser, the portal, and Google use HTTPS.</li>
+    </ul>
+  </section>
+
+  <section id="disconnect" aria-labelledby="disconnect-title">
+    <h2 id="disconnect-title">5. Disconnecting and deleting</h2>
+    <p>On the <a href="/google/tools">Google connections</a> page, select <strong>Disconnect</strong> for a tool. When you disconnect:</p>
+    <ul>
+      <li>we delete that tool's stored tokens from our database;</li>
+      <li>when you disconnect the last tool, we ask Google to revoke the access grant; and</li>
+      <li>we clear any cached Search Console responses for your account.</li>
+    </ul>
+    <p>You can also remove access yourself at any time from your Google Account, under Security, in third-party access settings.</p>
+  </section>
+
+  <section id="changes" aria-labelledby="changes-title">
+    <h2 id="changes-title">6. Changes and contact</h2>
+    <p>We may update this policy. The date at the top shows when it last changed. For questions or requests about your data, contact <a href="mailto:info@snbdhost.com">info@snbdhost.com</a>.</p>
+  </section>
+</article>
+<%- include('_foot') %>

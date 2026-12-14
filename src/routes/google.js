@@ -6,7 +6,7 @@ const countries = require('i18n-iso-countries');
 const { requireLogin } = require('../middleware/auth');
 const config = require('../config');
 const gtokens = require('../lib/google-tokens');
-const { cached } = require('../lib/cache');
+const { cached, invalidate } = require('../lib/cache');
 
 const router = express.Router();
 
@@ -117,9 +117,36 @@ router.get('/callback', async (req, res) => {
   }
 });
 
-router.get('/disconnect/:tool', requireLogin, (req, res) => {
+/** Ask Google to revoke the grant. Best effort: a failure must not block disconnecting. */
+async function revokeAtGoogle(token) {
+  const value = token && (token.refresh_token || token.access_token);
+  if (!value) return false;
+  try {
+    await axios.post('https://oauth2.googleapis.com/revoke', new URLSearchParams({ token: value }).toString(), {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+router.get('/disconnect/:tool', requireLogin, async (req, res) => {
   const tool = req.params.tool;
-  gtokens.del(req.session.clientId, tool);
+  if (!['analytics', 'searchconsole'].includes(tool)) {
+    return res.status(400).render('error', { title: 'Error', message: 'Unknown tool.', back: '/google/tools' });
+  }
+  const clientId = req.session.clientId;
+  const removed = tokenFor(clientId, tool);
+  gtokens.del(clientId, tool);
+  // Both tools request the same scopes in one grant, so revoking while the other
+  // tool is still connected would silently break it. Revoke only with the last one.
+  if (removed && gtokens.tools(clientId).length === 0) {
+    await revokeAtGoogle(removed);
+  }
+  // Drop cached Search Console responses so a disconnected account's data is not served from memory.
+  invalidate(`sc:sites:${clientId}`);
+  invalidate(`sc:data:${clientId}:*`);
   req.session.flash = { type: 'success', message: 'Google tool disconnected.' };
   res.redirect('/google/tools');
 });

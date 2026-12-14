@@ -14,7 +14,6 @@ const config = {
   whmcsPublicUrl: (process.env.WHMCS_PUBLIC_URL || '').replace(/\/+$/, ''),
   // Public WHMCS address for reading store pages; leave empty to use the one in WHMCS's product URLs.
   whmcsStoreUrl: (process.env.WHMCS_STORE_URL || '').replace(/\/+$/, ''),
-  privacyUrl: process.env.PRIVACY_URL || '',
   whmcsIdentifier: process.env.WHMCS_IDENTIFIER || '',
   whmcsSecret: process.env.WHMCS_SECRET || '',
   mockMode: String(process.env.MOCK_MODE || 'false').toLowerCase() === 'true',

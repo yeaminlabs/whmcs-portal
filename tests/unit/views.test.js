@@ -76,12 +76,11 @@ describe('new views compile and render', () => {
       ...baseLocals,
       t: (key) => strings[key] || key,
       connected: [],
-      privacyUrl: 'https://billing.example.test/privacypolicy.php',
     });
     expect(html).toContain('class="gc-notice"');
     expect(html).toContain(title);
     expect(html).toContain(warning);
-    expect(html).toContain(`<a href="https://billing.example.test/privacypolicy.php">${policy}</a>`);
+    expect(html).toContain(`<a href="/privacy#google">${policy}</a>`);
     expect(html).toContain(suffix);
     const notice = html.match(/<aside class="gc-notice"[\s\S]*?<\/aside>/)?.[0] || '';
     expect(notice).not.toContain('href="/store"');

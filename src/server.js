@@ -121,8 +121,6 @@ app.use((req, res, next) => {
   res.locals.usNetworks = brandmarks.usNetworks;
   res.locals.money = money;
   res.locals.googleClientId = config.googleClientId;
-  const pubWhmcs = config.whmcsPublicUrl || config.whmcsStoreUrl;
-  res.locals.privacyUrl = config.privacyUrl || (pubWhmcs ? pubWhmcs + '/privacypolicy.php' : '/store');
   next();
 });
 
@@ -166,6 +164,8 @@ app.post('/prefs', async (req, res) => {
 });
 
 app.use('/', require('./routes/auth'));
+// Public policy page: mounted before portal.js, which applies requireLogin to everything after it.
+app.use('/', require('./routes/legal'));
 app.use('/', require('./routes/store'));
 app.use('/', require('./routes/services'));
 app.use('/', require('./routes/pay').router);
