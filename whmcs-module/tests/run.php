@@ -740,6 +740,46 @@ test('n8n get_logs returns log text', function () {
     same('module_error', errorCode($invalid), 'malformed response rejected');
 });
 
+// ---------------------------------------------------------------- google token purge
+
+test('google purge: signature matches the portal scheme (label, client id, timestamp)', function (): void {
+    $sig = \SnbdPortalBridge\GooglePurge::signature(42, 1797000000, 'fixture-secret-value-0123456789');
+    same(hash_hmac('sha256', "google-purge\n42\n1797000000", 'fixture-secret-value-0123456789'), $sig, 'signature');
+    check($sig !== \SnbdPortalBridge\GooglePurge::signature(43, 1797000000, 'fixture-secret-value-0123456789'), 'different client id changes signature');
+});
+
+test('google purge: posts a signed JSON body to the portal endpoint and reports success on 200', function (): void {
+    $seen = [];
+    $fake = function (string $url, string $body) use (&$seen): array {
+        $seen = [$url, json_decode($body, true)];
+        return ['status' => 200, 'body' => '{"ok":true}'];
+    };
+    $r = \SnbdPortalBridge\GooglePurge::send('https://app.example.test/', 7, 'fixture-secret-value-0123456789', 1797000000, $fake);
+    same(true, $r['ok'], 'ok on 200');
+    same('https://app.example.test/internal/google/purge', $seen[0], 'trailing slash trimmed, path appended');
+    same(7, $seen[1]['clientId'], 'client id sent');
+    same(1797000000, $seen[1]['ts'], 'timestamp sent');
+    same(\SnbdPortalBridge\GooglePurge::signature(7, 1797000000, 'fixture-secret-value-0123456789'), $seen[1]['sig'], 'signature sent');
+});
+
+test('google purge: non-200 and transport errors are reported, never thrown', function (): void {
+    $r = \SnbdPortalBridge\GooglePurge::send('https://app.example.test', 7, 'fixture-secret-value-0123456789', 1797000000,
+        fn (string $u, string $b): array => ['status' => 403, 'body' => '']);
+    same(false, $r['ok'], '403 not ok');
+    same('portal responded 403', $r['error'], '403 message');
+    $t = \SnbdPortalBridge\GooglePurge::send('https://app.example.test', 7, 'fixture-secret-value-0123456789', 1797000000,
+        function (string $u, string $b): array { throw new RuntimeException('timeout'); });
+    same(false, $t['ok'], 'transport error not ok');
+    check(str_contains($t['error'], 'timeout'), 'transport error message kept');
+});
+
+test('google purge: refuses to send without a client, secret or portal URL', function (): void {
+    $never = fn (string $u, string $b): array => throw new RuntimeException('must not be called');
+    same(false, \SnbdPortalBridge\GooglePurge::send('https://app.example.test', 0, 'fixture-secret-value-0123456789', 1, $never)['ok'], 'no client id');
+    same(false, \SnbdPortalBridge\GooglePurge::send('https://app.example.test', 7, '', 1, $never)['ok'], 'no secret');
+    same(false, \SnbdPortalBridge\GooglePurge::send('', 7, 'fixture-secret-value-0123456789', 1, $never)['ok'], 'no portal url');
+});
+
 // ---------------------------------------------------------------- run
 
 $passed = 0;

@@ -15,6 +15,8 @@ if (!defined('WHMCS')) {
 
 use WHMCS\Database\Capsule;
 
+require_once __DIR__ . '/lib/autoload.php';
+
 add_hook('AdminAreaClientSummaryActionLinks', 1, function (array $vars): array {
     $clientId = (int) ($vars['userid'] ?? 0);
     if ($clientId <= 0) {
@@ -75,3 +77,34 @@ add_hook('AdminAreaClientSummaryActionLinks', 1, function (array $vars): array {
             . '</a>',
     ];
 });
+
+/**
+ * Closing or deleting a client removes that client's Google tokens from the portal at once.
+ * The portal endpoint is signed with the shared secret and fails closed without it. A failure
+ * is logged, not raised, so it never blocks the WHMCS action itself.
+ */
+foreach (['ClientClose', 'ClientDelete'] as $snbdPurgeHook) {
+    add_hook($snbdPurgeHook, 1, function (array $vars): void {
+        $clientId = (int) ($vars['userid'] ?? 0);
+        if ($clientId <= 0) {
+            return;
+        }
+        $settings = Capsule::table('tbladdonmodules')
+            ->where('module', 'snbd_portal_bridge')
+            ->get(['setting', 'value'])
+            ->pluck('value', 'setting')
+            ->toArray();
+        $portalUrl = rtrim(trim((string) ($settings['portal_url'] ?? '')), '/');
+        $secret = \SnbdPortalBridge\Settings::secret($settings);
+        $result = \SnbdPortalBridge\GooglePurge::send(
+            $portalUrl,
+            $clientId,
+            $secret,
+            time(),
+            [\SnbdPortalBridge\GooglePurge::class, 'curlPost']
+        );
+        if (!$result['ok']) {
+            logActivity('SNBD Portal Bridge: Google token purge not confirmed for client ' . $clientId . ' (' . $result['error'] . ')');
+        }
+    });
+}
