@@ -193,6 +193,9 @@ app.use((err, req, res, next) => {
 app.listen(config.port, () => {
   console.log(`WHMCS portal listening on http://localhost:${config.port} (mock=${config.useMock})`);
   warmup().catch((e) => console.warn('[warmup]', e.message));
+  if (!config.useMock && !require('./lib/google-tokens').isEncryptionEnabled()) {
+    console.warn('[google] GOOGLE_TOKEN_KEY is not set: Google OAuth tokens are stored unencrypted. Set it before production launch.');
+  }
   try {
     const uptime = require('./lib/uptime');
     const checker = require('./lib/uptime-checker');

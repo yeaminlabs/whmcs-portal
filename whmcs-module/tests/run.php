@@ -780,6 +780,13 @@ test('google purge: refuses to send without a client, secret or portal URL', fun
     same(false, \SnbdPortalBridge\GooglePurge::send('', 7, 'fixture-secret-value-0123456789', 1, $never)['ok'], 'no portal url');
 });
 
+test('google purge hook: uses PreDeleteClient and ClientClose, not the deprecated ClientDelete', function (): void {
+    $src = file_get_contents(__DIR__ . '/../modules/addons/snbd_portal_bridge/hooks.php');
+    check(str_contains($src, "'PreDeleteClient'"), 'PreDeleteClient is registered');
+    check(str_contains($src, "'ClientClose'"), 'ClientClose is registered');
+    check(!str_contains($src, "'ClientDelete'"), 'deprecated ClientDelete is not registered');
+});
+
 // ---------------------------------------------------------------- run
 
 $passed = 0;

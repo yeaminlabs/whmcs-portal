@@ -83,7 +83,9 @@ add_hook('AdminAreaClientSummaryActionLinks', 1, function (array $vars): array {
  * The portal endpoint is signed with the shared secret and fails closed without it. A failure
  * is logged, not raised, so it never blocks the WHMCS action itself.
  */
-foreach (['ClientClose', 'ClientDelete'] as $snbdPurgeHook) {
+// PreDeleteClient runs immediately before a client is deleted (ClientDelete is deprecated
+// since WHMCS 8.0). ClientClose runs after a client is closed. Both supply userid.
+foreach (['ClientClose', 'PreDeleteClient'] as $snbdPurgeHook) {
     add_hook($snbdPurgeHook, 1, function (array $vars): void {
         $clientId = (int) ($vars['userid'] ?? 0);
         if ($clientId <= 0) {
