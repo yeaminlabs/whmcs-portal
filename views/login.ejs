@@ -50,7 +50,7 @@ const pwHide = t('auth.hidePassword');
     <button type="submit" class="login-submit"><span><%= t('auth.loginBtn') %></span><svg class="ls-arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
   </details>
-  <p class="login-alt"><%= t('auth.noAccount') %> <a href="/register"><%= t('auth.signUp') %></a></p>
+  <p class="login-alt"><%= t('auth.noAccount') %> <a href="/register<%= next ? '?next=' + encodeURIComponent(next) : '' %>"><%= t('auth.signUp') %></a></p>
 </div>
 <script>
 <%- include('_google-button-size') %>

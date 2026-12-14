@@ -9,6 +9,7 @@
  * the session (pendingOrder) until they log in or register at /checkout.
  */
 const express = require('express');
+const { randomBytes, timingSafeEqual } = require('crypto');
 const whmcs = require('../lib/whmcs');
 const catalog = require('../lib/catalog');
 const { requireLogin } = require('../middleware/auth');
@@ -319,6 +320,81 @@ function afterOrder(req, res, data) {
   req.session.flash = { type: 'ok', key: 'checkout.placed', vars: { order: data.orderid } };
   res.redirect(303, Number(data.invoiceid) > 0 ? `/invoices/${Number(data.invoiceid)}/pay` : '/services');
 }
+
+// A standalone transfer uses WHMCS domain ordering, without adding a hosting product.
+function requireTransferLogin(req, res, next) {
+  if (req.session.clientId) return next();
+  // Do not carry POST bodies or authentication codes into a URL.
+  const domain = req.method === 'GET' ? queryStr(req.query.domain) : '';
+  const target = '/domain-transfer' + (domain ? '?domain=' + encodeURIComponent(domain.slice(0, 253)) : '');
+  return res.redirect(302, '/login?next=' + encodeURIComponent(target));
+}
+
+async function renderTransfer(req, res, { error = '', status = 200, domain = '' } = {}) {
+  const account = (await currency.accountCurrency(req)) || req.displayCurrency;
+  const [prices, methods] = await Promise.all([catalog.getTldPrices(account.id), paymentMethods()]);
+  const normalized = normalizeDomain(domain);
+  const entry = DOMAIN_RE.test(normalized) ? prices[tldOf(normalized)] : null;
+  const amount = entry && Number.isFinite(entry.transfer) ? entry.transfer : null;
+  const token = randomBytes(32).toString('hex');
+  req.session.transferCsrf = token;
+  res.set('Cache-Control', 'no-store');
+  res.status(status).render('domain-transfer', {
+    title: 'Transfer a domain', domain: normalized, amount, methods, error, token,
+    account, formattedAmount: amount === null ? null : currency.format(amount, account),
+  });
+}
+
+router.get('/domain-transfer', requireTransferLogin, async (req, res) => {
+  try {
+    await renderTransfer(req, res, { domain: queryStr(req.query.domain) });
+  } catch (e) {
+    res.status(502).render('error', { title: 'Transfer a domain', message: 'Unable to load transfer pricing. Please try again.', back: '/domain-transfer' });
+  }
+});
+
+router.post('/domain-transfer', requireTransferLogin, async (req, res) => {
+  const form = req.body || {};
+  const domain = normalizeDomain(form.domain);
+  const token = typeof form.csrf === 'string' ? form.csrf : '';
+  const expected = req.session.transferCsrf || '';
+  if (!/^[a-f0-9]{64}$/.test(token) || !/^[a-f0-9]{64}$/.test(expected) || !timingSafeEqual(Buffer.from(token), Buffer.from(expected))) {
+    return res.status(403).render('error', { title: 'Transfer a domain', message: 'This form has expired. Please start again.', back: '/domain-transfer' });
+  }
+  const rawCode = typeof form.eppcode === 'string' ? form.eppcode.trim() : '';
+  const eppcode = rawCode.length <= 100 ? rawCode : '';
+  const paymentmethod = cleanStr(form.paymentmethod, 60);
+  try {
+    const account = (await currency.accountCurrency(req)) || req.displayCurrency;
+    const [prices, methods] = await Promise.all([catalog.getTldPrices(account.id), paymentMethods()]);
+    const entry = DOMAIN_RE.test(domain) ? prices[tldOf(domain)] : null;
+    const amount = entry && Number.isFinite(entry.transfer) ? entry.transfer : null;
+    let error = '';
+    if (!DOMAIN_RE.test(domain)) error = 'Enter a valid domain name.';
+    else if (!eppcode) error = 'Enter the transfer authorization code from your current registrar.';
+    else if (amount === null) error = 'A transfer price is not available for this domain. Please contact support.';
+    else if (String(form.quotedAmount) !== String(amount) || String(form.quotedCurrency) !== String(account.code)) error = 'The price or billing currency changed. Please review the updated price and enter the authorization code again.';
+    else if (!methods.some((m) => m.module === paymentmethod)) error = 'Choose an available payment method.';
+    if (error) return renderTransfer(req, res, { domain, error, status: 422 });
+
+    const key = req.sessionID;
+    if (placing.has(key)) return res.status(409).render('error', { title: 'Transfer a domain', message: 'An order is already being processed. Please check your invoices before trying again.', back: '/invoices' });
+    delete req.session.transferCsrf;
+    const promise = whmcs.call('AddOrder', {
+      clientid: req.session.clientId, paymentmethod,
+      'domain[0]': domain, 'domaintype[0]': 'transfer', 'regperiod[0]': '1', 'eppcode[0]': eppcode,
+    });
+    placing.set(key, promise);
+    let data;
+    try { data = await promise; } finally { placing.delete(key); }
+    if (data.result !== 'success') throw new Error('ORDER_REJECTED');
+    invalidateClient(req.session.clientId);
+    return afterOrder(req, res, data);
+  } catch (e) {
+    // An interrupted AddOrder may still have created an order. Do not automatically retry.
+    return res.status(502).render('error', { title: 'Transfer a domain', message: 'We could not confirm your order. Check your invoices or contact support before trying again.', back: '/invoices' });
+  }
+});
 
 router.get('/store/:group/:product', prefsFromQuery, async (req, res) => {
   try {

@@ -1,0 +1,36 @@
+<%- include('_head') %>
+<section style="max-width:720px;margin:0 auto" aria-labelledby="transfer-title">
+  <h1 id="transfer-title">Transfer a domain</h1>
+  <p>Move a domain to SNBD Host without ordering hosting. Unlock the domain with your current registrar and request its transfer authorization (EPP) code.</p>
+  <div class="panel" style="padding:24px;margin-top:24px">
+    <form method="get" action="/domain-transfer">
+      <label for="domain"><b>Domain name</b></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <input id="domain" name="domain" value="<%= domain %>" placeholder="example.com" required maxlength="253" style="flex:1;min-width:180px">
+        <button class="btn" type="submit">Check transfer price</button>
+      </div>
+    </form>
+    <% if (error) { %><p role="alert" style="color:#a3152a;margin-top:20px"><%= error %></p><% } %>
+    <% if (domain && amount === null) { %>
+      <p role="status">No transfer price is available for this domain. Check the name or <a href="/contact">contact support</a>.</p>
+    <% } %>
+    <% if (domain && amount !== null) { %>
+      <div style="margin-top:24px;border-top:1px solid #ddd;padding-top:20px">
+        <h2>Transfer <%= domain %></h2>
+        <p>One-year transfer price: <strong><%= formattedAmount %> <%= account.code %></strong>. The final invoice may include taxes or other charges.</p>
+        <% if (!methods.length) { %><p role="alert">No payment methods are available right now. Please contact support.</p><% } else { %>
+        <form method="post" action="/domain-transfer">
+          <input type="hidden" name="csrf" value="<%= token %>">
+          <input type="hidden" name="domain" value="<%= domain %>">
+          <input type="hidden" name="quotedAmount" value="<%= amount %>">
+          <input type="hidden" name="quotedCurrency" value="<%= account.code %>">
+          <div class="field"><label for="eppcode">Transfer authorization (EPP) code</label><input id="eppcode" name="eppcode" type="password" autocomplete="off" maxlength="100" required aria-describedby="epp-help"><small id="epp-help">Get this code from your current registrar. It will be sent securely with your order.</small></div>
+          <div class="field"><label for="paymentmethod">Payment method</label><select id="paymentmethod" name="paymentmethod" required><% methods.forEach((method) => { %><option value="<%= method.module %>"><%= String(method.displayname || method.module).split('|')[0].trim() %></option><% }) %></select></div>
+          <button class="btn red" type="submit">Place transfer order</button>
+        </form>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</section>
+<%- include('_foot') %>
