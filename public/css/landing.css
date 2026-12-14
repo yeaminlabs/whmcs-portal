@@ -1,0 +1,33 @@
+/* Public portal homepage (signed-out visitors at /). Mobile first; palette matches the portal (red and white). */
+.landing{max-width:960px;margin:0 auto;padding:1.5rem 1rem 3rem;color:#30292E;line-height:1.6}
+.landing-hero{padding:2rem 0 1.5rem;border-bottom:1px solid #E1DAD4}
+.landing-eyebrow{margin:0 0 .5rem;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A1263A}
+.landing h1{margin:0 0 .75rem;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2}
+.landing-lead{margin:0 0 1.25rem;font-size:1.05rem;max-width:62ch}
+.landing-actions{display:flex;flex-wrap:wrap;gap:.75rem}
+.landing-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.6rem 1.25rem;border-radius:12px;background:#BE3045;border:1px solid #BE3045;color:#fff;font-weight:700;text-decoration:none;transition:background .18s,transform .18s}
+.landing-btn:hover{background:#A1263A;border-color:#A1263A;color:#fff;transform:translateY(-1px)}
+.landing-btn.ghost{background:#fff;color:#30292E;border-color:#E1DAD4}
+.landing-btn.ghost:hover{background:#FBEDEE;border-color:#F0D5D9;color:#A1263A}
+.landing a:focus-visible{outline:2px solid #BE3045;outline-offset:2px;border-radius:4px}
+.landing-section{padding:1.5rem 0;border-bottom:1px solid #E1DAD4}
+.landing-section:last-child{border-bottom:0}
+.landing h2{margin:0 0 .75rem;font-size:1.3rem}
+.landing h3{margin:0 0 .35rem;font-size:1rem}
+.landing-cards{list-style:none;margin:0;padding:0;display:grid;gap:.75rem;grid-template-columns:1fr}
+.landing-card{margin:0;padding:1rem 1.1rem;border:1px solid #E1DAD4;border-radius:14px;background:#fff}
+.landing-card p{margin:0;font-size:.95rem}
+.landing-list{margin:.5rem 0 .75rem;padding-left:1.25rem}
+.landing-list li{margin-bottom:.35rem}
+.landing-links{margin:0;padding-left:1.25rem}
+.landing-links li{margin-bottom:.35rem}
+.landing-links a{color:#A1263A;font-weight:600}
+.landing-support{margin:1rem 0 0;font-size:.95rem}
+.landing-support a{color:#A1263A;font-weight:600}
+@media (min-width:640px){
+  .landing-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .landing-btn{transition:none}
+  .landing-btn:hover{transform:none}
+}

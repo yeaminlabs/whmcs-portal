@@ -165,6 +165,7 @@ app.post('/prefs', async (req, res) => {
 
 app.use('/', require('./routes/auth'));
 // Public policy page: mounted before portal.js, which applies requireLogin to everything after it.
+app.use('/', require('./routes/landing'));
 app.use('/', require('./routes/legal'));
 // Signed internal endpoint for WHMCS client-closure purges (no session; HMAC-protected).
 app.use('/', require('./routes/internal-google'));

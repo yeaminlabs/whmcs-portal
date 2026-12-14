@@ -1,0 +1,56 @@
+<%- include('_head') %>
+<link rel="stylesheet" href="/css/landing.css">
+<article class="landing" aria-labelledby="landing-title">
+  <section class="landing-hero" aria-labelledby="landing-title">
+    <p class="landing-eyebrow"><%= t('landing.eyebrow') %></p>
+    <h1 id="landing-title"><%= t('landing.title') %></h1>
+    <p class="landing-lead"><%= t('landing.lead') %></p>
+    <div class="landing-actions">
+      <a class="landing-btn" href="/login"><%= t('landing.signIn') %></a>
+      <a class="landing-btn ghost" href="/register"><%= t('landing.createAccount') %></a>
+    </div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="features-title">
+    <h2 id="features-title"><%= t('landing.featuresTitle') %></h2>
+    <ul class="landing-cards">
+      <li class="landing-card">
+        <h3><%= t('landing.featServices') %></h3>
+        <p><%= t('landing.featServicesBody') %></p>
+      </li>
+      <li class="landing-card">
+        <h3><%= t('landing.featDomains') %></h3>
+        <p><%= t('landing.featDomainsBody') %></p>
+      </li>
+      <li class="landing-card">
+        <h3><%= t('landing.featInvoices') %></h3>
+        <p><%= t('landing.featInvoicesBody') %></p>
+      </li>
+      <li class="landing-card">
+        <h3><%= t('landing.featTickets') %></h3>
+        <p><%= t('landing.featTicketsBody') %></p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="landing-section landing-google" aria-labelledby="google-title">
+    <h2 id="google-title"><%= t('landing.googleTitle') %></h2>
+    <p><%= t('landing.googleIntro') %></p>
+    <ul class="landing-list">
+      <li><%= t('landing.googleAnalytics') %></li>
+      <li><%= t('landing.googleSearchConsole') %></li>
+    </ul>
+    <p><%= t('landing.googleReadOnly') %></p>
+    <p><%= t('landing.googleOptional') %></p>
+  </section>
+
+  <section class="landing-section" aria-labelledby="legal-title">
+    <h2 id="legal-title"><%= t('landing.legalTitle') %></h2>
+    <ul class="landing-links">
+      <li><a href="/privacy"><%= t('landing.privacyLink') %></a></li>
+      <li><a href="/terms"><%= t('landing.termsLink') %></a></li>
+    </ul>
+    <p class="landing-support"><%= t('landing.supportLine') %> <a href="mailto:info@snbdhost.com">info@snbdhost.com</a></p>
+  </section>
+</article>
+<%- include('_foot') %>
