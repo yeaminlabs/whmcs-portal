@@ -106,6 +106,9 @@ app.use(rateLimit({ windowMs: 60 * 1000, max: 120 }));
 
 app.use(require('./lib/tracking').middleware);
 
+// Public crawler policy must be available before the login-only portal routes.
+app.use('/', require('./routes/robots'));
+
 app.use((req, res, next) => {
   res.locals.session = req.session;
   res.locals.mock = config.useMock;
