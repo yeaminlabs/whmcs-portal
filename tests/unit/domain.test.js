@@ -21,4 +21,13 @@ describe('domain normalization and extension handling', () => {
     expect(domainAvailability(response)).toBe(true);
     expect(whmcs.call).toHaveBeenNthCalledWith(2, 'CheckDomain', { sld: 'example', tld: 'com.bd' });
   });
+
+  test('falls back to the WHMCS cart checker when WHOIS returns status=error', async () => {
+    const whmcs = { call: jest.fn()
+      .mockResolvedValueOnce({ result: 'success', status: 'error', whois: '' }) };
+    const cartLookup = jest.fn().mockResolvedValue({ result: 'success', available: true, status: 'available' });
+    const response = await lookupDomain(whmcs, 'telewindsadas.shop', { cartLookup });
+    expect(response).toMatchObject({ result: 'success', available: true });
+    expect(cartLookup).toHaveBeenCalledWith('telewindsadas.shop');
+  });
 });
