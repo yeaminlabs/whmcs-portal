@@ -22,6 +22,8 @@ const { countries } = require('../lib/countries');
 const kb = require('../lib/kb');
 const uptime = require('../lib/uptime');
 const { domainAvailability } = require('../lib/domain-availability');
+const { lookupDomain } = require('../lib/domain-availability');
+const { DOMAIN_RE, normalizeDomain, tldOf } = require('../lib/domain');
 const mailer = require('../lib/mailer');
 const { bridge, bridgeError } = require('../lib/bridge');
 
@@ -459,7 +461,6 @@ router.get('/cart', (req, res) => res.redirect(301, '/store'));
 router.post('/cart', (req, res) => res.redirect(303, '/store'));
 
 // Domain order: search (DomainWhois) → register (AddOrder) in the client's billing currency
-const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const POPULAR_TLDS = ['com', 'net', 'org', 'xyz', 'com.bd', 'info', 'online', 'site', 'store', 'io'];
 
 async function renderDomainOrder(req, res, extra = {}, status = 200) {
@@ -482,11 +483,11 @@ router.get('/order/domain', async (req, res) => {
 
 router.post('/order/domain/check', async (req, res) => {
   const t = res.locals.t;
-  let query = cleanStr(req.body.domain, 253).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+  let query = normalizeDomain(cleanStr(req.body.domain, 253));
   if (query && !query.includes('.')) query += '.com';
   try {
     if (!DOMAIN_RE.test(query)) return renderDomainOrder(req, res, { query, error: t('dom.invalid') }, 422);
-    const whois = await whmcs.call('DomainWhois', { domain: query });
+    const whois = await lookupDomain(whmcs, query);
     if (whois.result !== 'success') return renderDomainOrder(req, res, { query, error: t('conf.checkFail') }, 502);
     const tlds = await catalog.getTldPrices(res.locals.displayCurrency.id);
     const tld = query.split('.').slice(1).join('.');
@@ -497,14 +498,14 @@ router.post('/order/domain/check', async (req, res) => {
 
 router.post('/order/domain', async (req, res) => {
   const t = res.locals.t;
-  const domain = cleanStr(req.body.domain, 253).toLowerCase();
+  const domain = normalizeDomain(cleanStr(req.body.domain, 253));
   try {
     if (!DOMAIN_RE.test(domain)) return renderDomainOrder(req, res, { error: t('dom.invalid') }, 422);
     const regperiod = ['1', '2', '3', '5', '10'].includes(String(req.body.regperiod)) ? String(req.body.regperiod) : '1';
     const methods = await catalog.paymentMethods();
     const paymentmethod = cleanStr(req.body.paymentmethod, 60);
     if (!methods.some((m) => m.module === paymentmethod)) return renderDomainOrder(req, res, { query: domain, error: t('err.choosePayment') }, 422);
-    const whois = await whmcs.call('DomainWhois', { domain });
+    const whois = await lookupDomain(whmcs, domain);
     if (whois.result !== 'success') return renderDomainOrder(req, res, { query: domain, error: t('conf.checkFail') }, 502);
     const available = domainAvailability(whois);
     if (available !== true) return renderDomainOrder(req, res, { query: domain, error: available === false ? t('conf.taken', { domain }) : t('do.unverified') }, 422);

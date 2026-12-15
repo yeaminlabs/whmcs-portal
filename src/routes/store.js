@@ -18,22 +18,14 @@ const currency = require('../lib/currency');
 const { invalidateClient } = require('../lib/client');
 const { applyPrefs } = require('../lib/prefs');
 const tracking = require('../lib/tracking');
-const { domainAvailability } = require('../lib/domain-availability');
+const { domainAvailability, lookupDomain } = require('../lib/domain-availability');
+const { DOMAIN_RE, normalizeDomain, tldOf } = require('../lib/domain');
 
 const router = express.Router();
 
-const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const HOSTNAME_RE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const NS_PREFIX_RE = /^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$/;
 const PENDING_TTL = 2 * 60 * 60 * 1000;
-
-function normalizeDomain(v) {
-  return cleanStr(v, 253).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
-}
-
-function tldOf(domain) {
-  return domain.split('.').slice(1).join('.');
-}
 
 const queryStr = (v) => (typeof v === 'string' ? v : '');
 
@@ -108,7 +100,7 @@ router.post('/store/domain-check', async (req, res) => {
   try {
     const { display } = await currencies(req);
     const [whois, tlds] = await Promise.all([
-      whmcs.call('DomainWhois', { domain }),
+      lookupDomain(whmcs, domain),
       catalog.getTldPrices(display.id),
     ]);
     if (whois.result !== 'success') throw new Error(whois.message || 'Lookup failed');
@@ -256,9 +248,9 @@ async function validateOrder(t, { group, product: productSlug, form }, currencyC
     if (!DOMAIN_RE.test(form.domain)) throw new Error(t('dom.invalid'));
     params['domain[0]'] = form.domain;
     if (form.domainoption === 'register') {
-      const whois = await whmcs.call('DomainWhois', { domain: form.domain });
+      const whois = await lookupDomain(whmcs, form.domain);
       if (whois.result !== 'success') throw new Error(t('conf.checkFail'));
-      if (whois.status !== 'available') throw new Error(t('conf.taken', { domain: form.domain }));
+      if (domainAvailability(whois) !== true) throw new Error(t('conf.taken', { domain: form.domain }));
       params['domaintype[0]'] = 'register';
       params['regperiod[0]'] = '1';
     } else if (form.domainoption === 'transfer') {
