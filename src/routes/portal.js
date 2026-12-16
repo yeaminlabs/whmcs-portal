@@ -939,11 +939,12 @@ async function renderPay(req, res, invoice, error = null, status = 200) {
   // Stripe has a per-charge minimum. If this invoice is too small (or Stripe
   // cannot prepare it), do not render a dead card option that only fails after
   // the customer submits the payment form.
-  const paymethods = allPaymethods.filter((m) => m.module !== pay.STRIPE_GATEWAY || Boolean(card));
-  const inApp = [card && pay.STRIPE_GATEWAY, config.bkash.enabled && pay.BKASH_GATEWAY].filter(Boolean);
+  const cardAvailable = Boolean(card && pay.isChargeableAmount(card.minor));
+  const paymethods = allPaymethods.filter((m) => m.module !== pay.STRIPE_GATEWAY || cardAvailable);
+  const inApp = [cardAvailable && pay.STRIPE_GATEWAY, config.bkash.enabled && pay.BKASH_GATEWAY].filter(Boolean);
   const failed = ['card', 'bkash', 'bkash-cancel'].includes(req.query.failed) ? req.query.failed : null;
   const charges = {};
-  if (card) charges[pay.STRIPE_GATEWAY] = { amount: card.charge, code: card.currency.code };
+  if (cardAvailable) charges[pay.STRIPE_GATEWAY] = { amount: card.charge, code: card.currency.code };
   if (bkash) charges[pay.BKASH_GATEWAY] = { amount: bkash.total, code: 'BDT', feePercent: config.bkash.feePercent };
   res.status(status).render('invoice-pay', { title: 'Pay Invoice', invoice, paymethods, credit, error, inApp, failed, charges });
 }
@@ -980,7 +981,10 @@ router.post('/invoices/:id/pay', async (req, res) => {
     if (method === pay.STRIPE_GATEWAY && config.stripe.enabled) {
       // Re-check at submit time so a stale page cannot send a too-small charge
       // to the card route after the invoice balance changed.
-      await pay.stripeAmount(invoice);
+      const card = await pay.stripeAmount(invoice);
+      if (!pay.isChargeableAmount(card.minor)) {
+        return renderPay(req, res, invoice, res.locals.t('card.tooSmall'), 422);
+      }
       return res.redirect(303, `/invoices/${invoice.invoiceid}/pay/card`);
     }
     if (method === pay.BKASH_GATEWAY && config.bkash.enabled) {

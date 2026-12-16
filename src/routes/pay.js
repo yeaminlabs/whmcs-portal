@@ -61,7 +61,7 @@ router.get('/invoices/:id/pay/card', requireLogin, async (req, res) => {
     if (!invoice) return notFound(res);
     if (invoice.status !== 'Unpaid') return res.redirect(`/invoices/${invoice.invoiceid}`);
     const amt = await stripeAmount(invoice);
-    if (amt.minor < 50) throw new Error(res.locals.t('card.tooSmall'));
+    if (!stripe.isChargeableAmount(amt.minor)) throw new Error(res.locals.t('card.tooSmall'));
 
     const pending = (req.session.stripe || {})[invoice.invoiceid];
     let intent = null;

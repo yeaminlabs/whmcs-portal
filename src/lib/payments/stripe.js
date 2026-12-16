@@ -4,6 +4,14 @@ const crypto = require('crypto');
 const config = require('../../config');
 
 const API = 'https://api.stripe.com/v1';
+// Stripe's minimum charge is 50 minor units for the currencies supported by
+// this portal. Keep this rule in one place so the payment page and submit
+// handler cannot advertise a card payment that Stripe will reject.
+const MINIMUM_AMOUNT_MINOR = 50;
+
+function isChargeableAmount(amountMinor) {
+  return Number.isFinite(Number(amountMinor)) && Number(amountMinor) >= MINIMUM_AMOUNT_MINOR;
+}
 
 function flatten(obj, prefix = '', out = new URLSearchParams()) {
   for (const [k, v] of Object.entries(obj)) {
@@ -58,4 +66,4 @@ function verifyWebhook(rawBody, header, secret, toleranceSec = 300) {
   return sigs.some((s) => s.length === expected.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected)));
 }
 
-module.exports = { createIntent, retrieveIntent, cancelIntent, verifyWebhook };
+module.exports = { createIntent, retrieveIntent, cancelIntent, verifyWebhook, MINIMUM_AMOUNT_MINOR, isChargeableAmount };
