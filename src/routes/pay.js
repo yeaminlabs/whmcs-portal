@@ -16,6 +16,8 @@ const currency = require('../lib/currency');
 const { ownedInvoice } = require('../lib/ownership');
 const { requireLogin } = require('../middleware/auth');
 const { cleanInt, cleanStr } = require('../lib/validators');
+const bkashIntent = require('../lib/payments/bkash-intent');
+const bkashGuard = require('../lib/payments/bkash-guard');
 
 const router = express.Router();
 const STRIPE_GATEWAY = 'stripe';
@@ -149,13 +151,15 @@ async function bkashAmounts(invoice) {
   const amount = due(invoice);
   const fee = config.bkash.feePercent > 0 ? (config.bkash.feePercent / 100) * amount : 0;
   const list = await currency.listCurrencies();
-  const fromCur = invoiceCurrencyFrom(invoice, list);
+  const fromCur = list.find((c) => c.code === invoice.currencycode)
+    || list.find((c) => invoice.currencyprefix && c.prefix === invoice.currencyprefix);
   // Prefer explicit BKASH_CURRENCY_ID; fall back to BDT (bKash's native currency).
   const toCur = list.find((c) => c.id === config.bkash.currencyId)
-              || list.find((c) => c.code === 'BDT')
-              || fromCur;
-  const rate = fromCur.id === toCur.id ? 1 : (currency.convertAmount(1, fromCur, toCur) ?? 1);
-  return { amount, fee, total: Math.ceil((amount + fee) * rate) };
+              || list.find((c) => c.code === 'BDT');
+  if (!fromCur || !toCur) throw new Error('Currency conversion is temporarily unavailable. Please retry or choose another payment method.');
+  const rate = fromCur.id === toCur.id ? 1 : currency.convertAmount(1, fromCur, toCur);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error('Currency conversion is temporarily unavailable. Please retry or choose another payment method.');
+  return { amount, fee, rate, currency: fromCur.code, total: bkashGuard.expectedBdt(amount, config.bkash.feePercent, rate) };
 }
 
 async function startBkash(req, res, invoice) {
@@ -166,6 +170,7 @@ async function startBkash(req, res, invoice) {
     payerReference: String(req.session.clientId),
     callbackURL: `${origin(req)}/pay/bkash/callback?invoice=${invoice.invoiceid}`,
   });
+  bkashIntent.create({ paymentId: payment.paymentID, invoiceId: invoice.invoiceid, invoiceAmount: amt.amount, invoiceCurrency: amt.currency, fxRate: amt.rate, expectedBdt: amt.total });
   req.session.bkash = { ...(req.session.bkash || {}), [payment.paymentID]: { invoiceid: invoice.invoiceid, due: amt.amount, fee: amt.fee, total: amt.total } };
   await setGateway(invoice, BKASH_GATEWAY);
   res.redirect(303, payment.bkashURL);
@@ -189,11 +194,17 @@ router.get('/pay/bkash/callback', requireLogin, async (req, res) => {
     if (!result || result.transactionStatus !== 'Completed' || !result.trxID) {
       return res.redirect(303, `/invoices/${invoiceId}/pay?failed=bkash`);
     }
-    if (Number(result.amount) + 0.001 < Number(pending.total)) {
-      console.error('[pay] bkash amount mismatch', { invoiceId, paid: result.amount, expected: pending.total });
-      return res.redirect(303, `/invoices/${invoiceId}?paid=check`);
+    const intent = bkashIntent.get(paymentID);
+    const fresh = await ownedInvoice(req.session.clientId, invoiceId);
+    bkashGuard.verify(intent, fresh, result);
+    if (!bkashIntent.claim(paymentID, result.trxID)) return res.redirect(303, `/invoices/${invoiceId}?paid=bkash`);
+    try {
+      await recordPayment({ invoiceid: invoiceId, transid: result.trxID, gateway: BKASH_GATEWAY, amount: intent.invoice_amount, fees: pending.fee, clientId: req.session.clientId });
+      bkashIntent.setState(paymentID, 'credited');
+    } catch (e) {
+      bkashIntent.setState(paymentID, 'review');
+      throw e;
     }
-    await recordPayment({ invoiceid: invoiceId, transid: result.trxID, gateway: BKASH_GATEWAY, amount: pending.due, fees: pending.fee, clientId: req.session.clientId });
     delete req.session.bkash[paymentID];
     res.redirect(303, `/invoices/${invoiceId}?paid=bkash`);
   } catch (e) {
