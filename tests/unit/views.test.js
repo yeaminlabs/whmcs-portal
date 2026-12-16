@@ -81,6 +81,31 @@ describe('new views compile and render', () => {
     expect(authReference).toContain('body.lang-bn .auth-reference .login-head h1,body.lang-bn .auth-reference .auth > h1{font-family:var(--sans)');
   });
 
+  test('configure billing switcher keeps plan price and summary in sync', async () => {
+    const html = await render('store-configure.ejs', {
+      ...baseLocals,
+      group: { slug: 'vps', name: 'VPS' },
+      product: {
+        name: 'VPS 1', kind: 'server', pricing: {
+          prefix: '$', code: 'USD', cycles: [
+            { id: 'monthly', label: 'Monthly', price: 10, perMonth: 10, setup: 0 },
+            { id: 'annually', label: 'Annually', price: 100, perMonth: 8.3333, setup: 5 },
+          ],
+        },
+        features: [],
+      },
+      form: { billingcycle: 'monthly', paymentmethod: 'stripe' }, paymethods: [],
+      tlds: {}, billing: null, promoData: null,
+      brandMark: () => '', brandText: (s) => s, money: (n, p) => `${p}${Number(n).toFixed(2)}`,
+      st: (s) => s,
+    });
+    expect(html).toContain('id="plan-price-big"');
+    expect(html).toContain('data-per-month="8.3333"');
+    expect(html).toContain("$('plan-price-big').textContent = fmt(price)");
+    expect(html).toContain("$('plan-price-note').textContent = fill(I18N.perMonth");
+    expect(html).toContain('totalEl.textContent = fmt(total)');
+  });
+
   test.each([
     ['English', en, 'Google connections are in beta', 'Google may show a warning during setup.', 'Privacy Policy', '.'],
     ['Bangla', bn, 'গুগল সংযোগ সুবিধাটি বিটা পর্যায়ে রয়েছে', 'Google একটি সতর্কবার্তা দেখাতে পারে।', 'গোপনীয়তা নীতি', 'অনুযায়ী পরিচালনা করি।'],

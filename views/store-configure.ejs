@@ -33,17 +33,15 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
           <label class="period-label" for="period-select"><%= t('conf.period') %></label>
           <select name="billingcycle" id="period-select">
             <% cycles.forEach(c => { %>
-            <option value="<%= c.id %>" data-price="<%= c.price %>" data-setup="<%= c.setup %>" <%= c.id === selected.id ? 'selected' : '' %>><%= st(c.label) %></option>
+            <option value="<%= c.id %>" data-price="<%= c.price %>" data-per-month="<%= c.perMonth %>" data-setup="<%= c.setup %>" <%= c.id === selected.id ? 'selected' : '' %>><%= st(c.label) %></option>
             <% }) %>
           </select>
         </div>
         <div class="plan-price-wrap">
-          <strong class="plan-price-big"><%= money(selected.price, prefix) %></strong>
-          <span class="plan-price-note"><%= t('conf.perMonth', { amount: money(selected.perMonth || selected.price, prefix) }) %></span>
+          <strong class="plan-price-big" id="plan-price-big"><%= money(selected.price, prefix) %></strong>
+          <span class="plan-price-note" id="plan-price-note"><%= t('conf.perMonth', { amount: money(selected.perMonth || selected.price, prefix) }) %></span>
         </div>
-        <% if (selected.setup) { %>
-        <div class="plan-setup"><small><%= t('conf.setup') %>: <%= money(selected.setup, prefix) %></small></div>
-        <% } %>
+        <div class="plan-setup" id="plan-setup"<% if (!selected.setup) { %> hidden<% } %>><small><%= t('conf.setup') %>: <span id="plan-setup-value"><%= money(selected.setup, prefix) %></span></small></div>
         <% if (product.features && product.features.length) { %>
         <div class="plan-features">
           <ul class="feature-list">
@@ -175,7 +173,7 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
 (() => {
   const I18N = <%- js({
     reg: t('conf.sumRegister'), xfer: t('conf.sumTransfer'), atCheckout: t('conf.priceAtCheckout'),
-    checking: t('conf.checking'), available: t('conf.available'), firstYear: t('conf.firstYear'),
+    checking: t('conf.checking'), available: t('conf.available'), firstYear: t('conf.firstYear'), perMonth: t('conf.perMonth'),
     taken: t('conf.taken'), notRegistered: t('conf.notRegistered'), canTransfer: t('conf.canTransfer'),
     pointNs: t('conf.pointNs'), checkFail: t('conf.checkFail'), placing: t('conf.placing'),
     promoRow: t('conf.promoRow'), promoApplied: t('conf.promoApplied'), promoAtCheckout: t('conf.promoAtCheckout'),
@@ -215,7 +213,11 @@ const js = (v) => JSON.stringify(v).replace(/</g, '\\\\u003c');
   function update() {
     const c = periodSelect.value;
     const optEl = periodSelect.options[periodSelect.selectedIndex];
-    const price = Number(optEl.dataset.price || 0), setup = Number(optEl.dataset.setup || 0);
+    const price = Number(optEl.dataset.price || 0), perMonth = Number(optEl.dataset.perMonth || price), setup = Number(optEl.dataset.setup || 0);
+    $('plan-price-big').textContent = fmt(price);
+    $('plan-price-note').textContent = fill(I18N.perMonth, { amount: fmt(perMonth) });
+    $('plan-setup').hidden = !setup;
+    $('plan-setup-value').textContent = fmt(setup);
     $('sum-cycle').textContent = optEl.label;
     $('sum-price').textContent = fmt(price);
     $('sum-setup-row').hidden = !setup;
