@@ -936,15 +936,14 @@ async function renderPay(req, res, invoice, error = null, status = 200) {
     config.stripe.enabled ? pay.stripeAmount(invoice).catch(() => null) : null,
     config.bkash.enabled ? pay.bkashAmounts(invoice).catch(() => null) : null,
   ]);
-  // Stripe has a per-charge minimum. If this invoice is too small (or Stripe
-  // cannot prepare it), do not render a dead card option that only fails after
-  // the customer submits the payment form.
-  const cardAvailable = Boolean(card && pay.isChargeableAmount(card.minor));
-  const paymethods = allPaymethods.filter((m) => m.module !== pay.STRIPE_GATEWAY || cardAvailable);
-  const inApp = [cardAvailable && pay.STRIPE_GATEWAY, config.bkash.enabled && pay.BKASH_GATEWAY].filter(Boolean);
+  // Keep Stripe selectable whenever it is enabled in WHMCS. Stripe performs
+  // its own minimum-charge validation at submit time; hiding the method here
+  // prevents customers from choosing card even when they explicitly want it.
+  const paymethods = allPaymethods;
+  const inApp = [config.stripe.enabled && pay.STRIPE_GATEWAY, config.bkash.enabled && pay.BKASH_GATEWAY].filter(Boolean);
   const failed = ['card', 'bkash', 'bkash-cancel'].includes(req.query.failed) ? req.query.failed : null;
   const charges = {};
-  if (cardAvailable) charges[pay.STRIPE_GATEWAY] = { amount: card.charge, code: card.currency.code };
+  if (card) charges[pay.STRIPE_GATEWAY] = { amount: card.charge, code: card.currency.code };
   if (bkash) charges[pay.BKASH_GATEWAY] = { amount: bkash.total, code: 'BDT', feePercent: config.bkash.feePercent };
   res.status(status).render('invoice-pay', { title: 'Pay Invoice', invoice, paymethods, credit, error, inApp, failed, charges });
 }

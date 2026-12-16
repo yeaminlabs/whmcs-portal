@@ -47,7 +47,7 @@ describe('invoice payment page', () => {
     jest.clearAllMocks();
   });
 
-  test('low-amount invoice renders normally and hides Stripe instead of throwing', async () => {
+  test('low-amount invoice renders normally and keeps Stripe selectable', async () => {
     const req = { params: { id: '5058' }, session: { clientId: 42 }, query: {} };
     const res = {
       locals: { t: key => key },
@@ -56,7 +56,10 @@ describe('invoice payment page', () => {
     };
 
     await expect(payPage(req, res)).resolves.toBeUndefined();
-    expect(res.render).toHaveBeenCalledWith('invoice-pay', expect.objectContaining({ paymethods: [] }));
+    expect(res.render).toHaveBeenCalledWith('invoice-pay', expect.objectContaining({
+      paymethods: [{ module: 'stripe' }],
+      inApp: ['stripe'],
+    }));
     expect(res.status).toHaveBeenCalledWith(200);
   });
 });
