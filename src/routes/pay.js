@@ -68,6 +68,11 @@ router.get('/invoices/:id/pay/card', requireLogin, async (req, res) => {
     const invoice = await ownedInvoice(req.session.clientId, cleanInt(req.params.id));
     if (!invoice) return notFound(res);
     if (invoice.status !== 'Unpaid') return res.redirect(`/invoices/${invoice.invoiceid}`);
+    const items = invoice.items?.item;
+    if ((Array.isArray(items) ? items : items ? [items] : []).some(item => item.type === 'DomainRegister')) {
+      const { missingRegistrarContact } = require('./store');
+      if ((await missingRegistrarContact(req)).length) return res.redirect(303, `/invoices/${invoice.invoiceid}/pay`);
+    }
     const amt = await stripeAmount(invoice);
     if (!stripe.isChargeableAmount(amt.minor)) throw new Error(res.locals.t('card.tooSmall'));
 

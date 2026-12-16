@@ -25,6 +25,9 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
 <% if (methods.some(m => /^bkash/i.test(String(m.module)))) { %><p class="kit-help-wrap"><a class="kit-help-link" href="/downloads/bkash-invoice"><%= t('dl.bkashHelp') %></a></p><% } %>
 <% if (failed) { %><p class="alert err" role="alert"><%= t(failed === 'bkash-cancel' ? 'pay.bkashCancelled' : failed === 'bkash' ? 'pay.bkashFailed' : 'pay.cardFailed') %></p><% } %>
 
+<% if (missingFields && missingFields.length) { %>
+<section class="panel"><header>Complete registration contact details</header><form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="co-form"><input type="hidden" name="contact_action" value="save"><% missingFields.forEach(field => { %><label><%= field.label %><input type="text" name="<%= field.name %>" required></label><% }) %><button type="submit" class="btn red">Save and continue</button></form></section>
+<% } else { %>
 <form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="checkout" id="payform">
   <div class="checkout-main">
     <section class="panel step" aria-labelledby="pay-h">
@@ -69,4 +72,5 @@ document.getElementById('payform').addEventListener('submit', (e) => {
   btn.textContent = <%- JSON.stringify(t('pay.opening')) %>;
 });
 </script>
+<% } %>
 <%- include('_foot') %>

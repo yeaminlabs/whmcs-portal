@@ -13,6 +13,8 @@ const { completeSignIn } = require('../lib/twofactor-gate');
 const store = require('../lib/twofactor-store');
 const catalog = require('../lib/catalog');
 const pay = require('./pay');
+const { missingRegistrarContact } = require('./store');
+const hasRegistration = (invoice) => { const v = invoice.items && invoice.items.item; return (Array.isArray(v) ? v : v ? [v] : []).some(x => x.type === 'DomainRegister'); };
 const avatars = require('../lib/avatars');
 const { ownedInvoice, ownedService, ownedDomain, ownedQuote, ownedTicket } = require('../lib/ownership');
 const { cached } = require('../lib/cache');
@@ -930,6 +932,7 @@ function cleanAmount(v, { min = 1, max = 1000000 } = {}) {
 }
 
 async function renderPay(req, res, invoice, error = null, status = 200) {
+  const missingFields = hasRegistration(invoice) ? await missingRegistrarContact(req) : [];
   const [allPaymethods, credit, card, bkash] = await Promise.all([
     catalog.paymentMethods(),
     clientCredit(req),
@@ -945,7 +948,7 @@ async function renderPay(req, res, invoice, error = null, status = 200) {
   const charges = {};
   if (card) charges[pay.STRIPE_GATEWAY] = { amount: card.charge, code: card.currency.code };
   if (bkash) charges[pay.BKASH_GATEWAY] = { amount: bkash.total, code: 'BDT', feePercent: config.bkash.feePercent };
-  res.status(status).render('invoice-pay', { title: 'Pay Invoice', invoice, paymethods, credit, error, inApp, failed, charges });
+  res.status(status).render('invoice-pay', { title: 'Pay Invoice', invoice, paymethods, credit, error, inApp, failed, charges, missingFields });
 }
 
 router.get('/invoices/:id/pay', async (req, res) => {
@@ -963,6 +966,21 @@ router.post('/invoices/:id/pay', async (req, res) => {
     invoice = await ownedInvoice(req.session.clientId, cleanInt(req.params.id));
     if (!invoice) return notFound(res, '/invoices');
     if (invoice.status !== 'Unpaid') return res.redirect(`/invoices/${invoice.invoiceid}`);
+    if (hasRegistration(invoice)) {
+      let missing = await missingRegistrarContact(req);
+      if (missing.length && req.body.contact_action === 'save') {
+        const updates = {};
+        for (const field of missing) { const value = cleanStr(req.body[field.name], 255); if (value) updates[field.name] = value; }
+        if (Object.keys(updates).length !== missing.length) return renderPay(req, res, invoice, 'Complete all required contact details.', 422);
+        const result = await whmcs.call('UpdateClient', { clientid: req.session.clientId, ...updates });
+        if (result.result !== 'success') throw new Error('Could not save contact details.');
+        invalidateClient(req.session.clientId);
+        missing = await missingRegistrarContact(req);
+        if (missing.length) return renderPay(req, res, invoice, 'Complete all required contact details.', 422);
+        return res.redirect(303, `/invoices/${invoice.invoiceid}/pay`);
+      }
+      if (missing.length) return renderPay(req, res, invoice, 'Complete your contact details before payment.', 422);
+    }
     const method = cleanStr(req.body.paymentmethod, 60);
 
     if (method === 'credit') {
