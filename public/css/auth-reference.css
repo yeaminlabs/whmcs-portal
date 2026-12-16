@@ -21,6 +21,7 @@
 .auth-reference .auth{max-width:370px;padding:20px 18px 28px}
 .auth-reference .login-head{margin:0 0 24px}
 .auth-reference .login-head h1,.auth-reference .auth > h1{margin:0 0 7px;color:#10252a;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;font-size:22px;font-weight:650;letter-spacing:-.02em}
+body.lang-bn .auth-reference .login-head h1,body.lang-bn .auth-reference .auth > h1{font-family:var(--sans);letter-spacing:0}
 .auth-reference .login-sub,.auth-reference .auth-sub{color:#687578;font-size:13px}
 .auth-reference .auth > h1 + .auth-sub{margin-bottom:24px}
 .auth-reference .google-wrap{width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);min-height:40px;padding:0;border-radius:6px}

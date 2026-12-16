@@ -68,6 +68,14 @@ async function render(file, locals) {
 }
 
 describe('new views compile and render', () => {
+  test('loads Noto Sans Bengali for Bangla pages and applies it to Bangla headings', () => {
+    const head = fs.readFileSync(path.join(VIEWS, '_head.ejs'), 'utf8');
+    const css = fs.readFileSync(path.join(VIEWS, '../public/css/app.css'), 'utf8');
+    expect(head).toContain('family=Noto+Sans+Bengali:wght@400;500;600;700');
+    expect(css).toContain('body.lang-bn{--sans:"Noto Sans Bengali"');
+    expect(css).toContain('body.lang-bn .welcome-block h2,body.lang-bn .section-header h2,body.lang-bn .search-kpi strong{font-family:var(--sans)');
+  });
+
   test.each([
     ['English', en, 'Google connections are in beta', 'Google may show a warning during setup.', 'Privacy Policy', '.'],
     ['Bangla', bn, 'গুগল সংযোগ সুবিধাটি বিটা পর্যায়ে রয়েছে', 'Google একটি সতর্কবার্তা দেখাতে পারে।', 'গোপনীয়তা নীতি', 'অনুযায়ী পরিচালনা করি।'],

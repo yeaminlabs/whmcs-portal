@@ -439,8 +439,9 @@ tfoot tr.tot td{color:var(--ink);font-weight:600}
 .do-form{border-top:1px solid var(--line)}
 
 /* Bangla */
-body.lang-bn{font-family:"Inter","Hind Siliguri","Noto Sans Bengali","Kohinoor Bangla",system-ui,sans-serif;line-height:1.6}
+body.lang-bn{--sans:"Noto Sans Bengali","Inter","Kohinoor Bangla",system-ui,sans-serif;font-family:var(--sans);line-height:1.6}
 body.lang-bn h1,body.lang-bn h2{letter-spacing:0}
+body.lang-bn .welcome-block h2,body.lang-bn .section-header h2,body.lang-bn .search-kpi strong{font-family:var(--sans);letter-spacing:0}
 
 @media (max-width:1080px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:920px){.top-new span{display:none}.top-new{padding:0 12px}.prefs-menu{right:-60px}}
