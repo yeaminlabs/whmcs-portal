@@ -68,12 +68,17 @@ async function render(file, locals) {
 }
 
 describe('new views compile and render', () => {
-  test('loads Noto Sans Bengali for Bangla pages and applies it to Bangla headings', () => {
+  test('keeps Inter for Latin UI while using Noto Sans Bengali for Bengali glyphs', () => {
     const head = fs.readFileSync(path.join(VIEWS, '_head.ejs'), 'utf8');
     const css = fs.readFileSync(path.join(VIEWS, '../public/css/app.css'), 'utf8');
+    const theme = fs.readFileSync(path.join(VIEWS, '../public/css/theme.css'), 'utf8');
+    const authReference = fs.readFileSync(path.join(VIEWS, '../public/css/auth-reference.css'), 'utf8');
     expect(head).toContain('family=Noto+Sans+Bengali:wght@400;500;600;700');
-    expect(css).toContain('body.lang-bn{--sans:"Noto Sans Bengali"');
+    expect(css).toContain('body.lang-bn{--sans:"Inter","Noto Sans Bengali"');
+    expect(css).not.toContain('body.lang-bn{--sans:"Noto Sans Bengali"');
     expect(css).toContain('body.lang-bn .welcome-block h2,body.lang-bn .section-header h2,body.lang-bn .search-kpi strong{font-family:var(--sans)');
+    expect(theme).toContain('body.lang-bn .authwrap .login-head h1,body.lang-bn .authwrap .auth > h1{font-family:var(--sans)');
+    expect(authReference).toContain('body.lang-bn .auth-reference .login-head h1,body.lang-bn .auth-reference .auth > h1{font-family:var(--sans)');
   });
 
   test.each([

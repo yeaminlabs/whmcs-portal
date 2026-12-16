@@ -439,7 +439,9 @@ tfoot tr.tot td{color:var(--ink);font-weight:600}
 .do-form{border-top:1px solid var(--line)}
 
 /* Bangla */
-body.lang-bn{--sans:"Noto Sans Bengali","Inter","Kohinoor Bangla",system-ui,sans-serif;font-family:var(--sans);line-height:1.6}
+/* Keep the original Inter UI for Latin glyphs; Noto is selected by the browser
+   only for Bengali glyphs that Inter does not contain. */
+body.lang-bn{--sans:"Inter","Noto Sans Bengali","Kohinoor Bangla",system-ui,sans-serif;font-family:var(--sans);line-height:1.6}
 body.lang-bn h1,body.lang-bn h2{letter-spacing:0}
 body.lang-bn .welcome-block h2,body.lang-bn .section-header h2,body.lang-bn .search-kpi strong{font-family:var(--sans);letter-spacing:0}
 
