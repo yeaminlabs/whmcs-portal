@@ -30,4 +30,16 @@ describe('domain normalization and extension handling', () => {
     expect(response).toMatchObject({ result: 'success', available: true });
     expect(cartLookup).toHaveBeenCalledWith('telewindsadas.shop');
   });
+
+  test('logs a cart failure with domain, stage, status and timing while preserving the inconclusive result', async () => {
+    const whmcs = { call: jest.fn().mockResolvedValue({ result: 'success', status: 'error', whois: '' }) };
+    const error = Object.assign(new Error('failure'), { stage: 'checkDomain', response: { status: 429 }, safeMessage: 'Cart lookup failed', safeResponse: 'Rate limited' });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const response = await lookupDomain(whmcs, 'sdfdsfsdfsdf.shop', { cartLookup: async () => { throw error; } });
+      expect(domainAvailability(response)).toBeNull();
+      expect(warn).toHaveBeenCalledWith('[domain-cart] lookup failed', expect.any(String));
+      expect(JSON.parse(warn.mock.calls[0][1])).toMatchObject({ domain: 'sdfdsfsdfsdf.shop', tld: 'shop', stage: 'checkDomain', status: 429, response: 'Rate limited', elapsedMs: expect.any(Number) });
+    } finally { warn.mockRestore(); }
+  });
 });
