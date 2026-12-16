@@ -110,6 +110,17 @@ run rsync -a --delete \
   --exclude='.deploy-backups/' \
   "$RELEASE_DIR/" "$APP_DIR/"
 
+# The bKash intent database is durable deployment data, not release content.
+# Ensure the service account can write it after a root-created first run.
+if [[ "$DRY_RUN" == false && "$(id -u)" -eq 0 && -d "$APP_DIR/data" ]]; then
+  SERVICE_USER="$(systemctl show -p User --value "$SERVICE_NAME")"
+  SERVICE_GROUP="$(systemctl show -p Group --value "$SERVICE_NAME")"
+  SERVICE_GROUP="${SERVICE_GROUP:-$SERVICE_USER}"
+  if [[ -n "$SERVICE_USER" && -n "$SERVICE_GROUP" ]]; then
+    find "$APP_DIR/data" -maxdepth 1 -type f -name 'bkash.sqlite*' -exec chown "$SERVICE_USER:$SERVICE_GROUP" {} +
+  fi
+fi
+
 log "Installing locked dependencies and building the client"
 run npm --prefix "$APP_DIR" ci
 run npm --prefix "$APP_DIR" run build

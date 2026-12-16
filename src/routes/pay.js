@@ -163,6 +163,9 @@ async function bkashAmounts(invoice) {
 }
 
 async function startBkash(req, res, invoice) {
+  // The local intent must be writable before a remote payment is created;
+  // otherwise a gateway payment could exist without a callback record.
+  bkashIntent.prepare();
   const amt = await bkashAmounts(invoice);
   const payment = await bkash.createPayment({
     amount: amt.total,

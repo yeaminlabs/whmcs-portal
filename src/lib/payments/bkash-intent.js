@@ -29,6 +29,10 @@ function database() {
   return db;
 }
 
+// Validate the durable intent store before contacting bKash. This prevents a
+// gateway payment from being created when the local state file is unwritable.
+function prepare() { database(); }
+
 function create(intent) {
   database().prepare(`INSERT INTO bkash_payment_intents
     (payment_id, invoice_id, invoice_amount, invoice_currency, fx_rate, expected_bdt, state)
@@ -56,4 +60,4 @@ function setState(paymentId, state) {
   database().prepare('UPDATE bkash_payment_intents SET state=?, updated_at=CURRENT_TIMESTAMP WHERE payment_id=?').run(state, String(paymentId));
 }
 
-module.exports = { create, get, claim, setState };
+module.exports = { prepare, create, get, claim, setState };

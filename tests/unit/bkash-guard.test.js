@@ -26,4 +26,12 @@ describe('bKash guarded amounts', () => {
     expect(intents.claim(`p-${process.pid}`, 'trx-1')).toBe(true);
     expect(intents.claim(`p-${process.pid}`, 'trx-1')).toBe(false);
   });
+
+  test('prepares the intent store before a gateway request', () => {
+    const file = path.join('/tmp', `bkash-prepare-${process.pid}.sqlite`);
+    process.env.BKASH_INTENT_DB = file;
+    jest.resetModules();
+    const intents = require('../../src/lib/payments/bkash-intent');
+    expect(() => intents.prepare()).not.toThrow();
+  });
 });
