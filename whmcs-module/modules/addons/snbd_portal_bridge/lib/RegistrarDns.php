@@ -38,11 +38,91 @@ final class RegistrarDns
             $sanitised[] = $entry;
         }
         [$registrarName, $params] = $this->buildParams($domainId, 'SaveDNS');
+
+        // Spaceship's API uses type-specific field names (TXT.value and
+        // MX.exchange/preference), while WHMCS registrar hooks expose the
+        // conventional address/priority fields used by the portal. Calling
+        // the stock hook with those generic names makes Spaceship reject any
+        // TXT or MX record with a generic "Request validation error".
+        if ($registrarName === 'spaceship') {
+            $this->saveSpaceship($params, $sanitised);
+            return;
+        }
+
         $params['dnsrecords'] = $sanitised;
         $fnSave = $registrarName . '_SaveDNS';
         $result = Guard::run(static fn () => $fnSave($params), 'registrar SaveDNS');
         if (!is_array($result)) throw BridgeError::module('Unexpected response from registrar SaveDNS.');
         if (isset($result['error'])) throw BridgeError::module(Sanitize::message((string) $result['error'], 'Could not save DNS records.'));
+    }
+
+    /**
+     * Save a complete zone through the Spaceship API. Its PUT endpoint is
+     * replace-all, so the caller must pass the current records plus additions.
+     */
+    private function saveSpaceship(array $params, array $records): void
+    {
+        $items = [];
+        foreach ($records as $i => $record) {
+            $type = $record['type'];
+            $item = [
+                'type' => $type,
+                'name' => $record['hostname'],
+                'ttl' => $record['ttl'],
+            ];
+            if (in_array($type, ['A', 'AAAA'], true)) {
+                $item['address'] = $record['address'];
+            } elseif ($type === 'CNAME') {
+                $item['cname'] = $record['address'];
+            } elseif ($type === 'MX') {
+                $item['exchange'] = $record['address'];
+                $item['preference'] = $record['priority'];
+            } elseif ($type === 'TXT') {
+                $item['value'] = $record['address'];
+            } elseif ($type === 'NS') {
+                $item['nameserver'] = $record['address'];
+            } else {
+                throw BridgeError::badRequest("records[$i].type is not supported by the Spaceship DNS adapter.");
+            }
+            $items[] = $item;
+        }
+
+        $domain = (string) ($params['domainname'] ?? $params['domain'] ?? '');
+        $apiKey = (string) ($params['API_Key'] ?? '');
+        $apiSecret = (string) ($params['API_Secret'] ?? '');
+        if ($domain === '' || $apiKey === '' || $apiSecret === '') {
+            throw BridgeError::module('Spaceship DNS credentials are not configured.');
+        }
+
+        $ch = curl_init('https://spaceship.dev/api/v1/dns/records/' . rawurlencode($domain));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => true,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_CUSTOMREQUEST => 'PUT',
+            CURLOPT_HTTPHEADER => [
+                'X-Api-Key: ' . $apiKey,
+                'X-Api-Secret: ' . $apiSecret,
+                'Accept: application/json',
+                'Content-Type: application/json',
+            ],
+            CURLOPT_POSTFIELDS => json_encode(['force' => true, 'items' => $items], JSON_THROW_ON_ERROR),
+        ]);
+        $response = curl_exec($ch);
+        $curlError = curl_error($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+        curl_close($ch);
+
+        if ($curlError !== '') throw BridgeError::module('Spaceship DNS request failed.');
+        $body = substr((string) $response, $headerSize);
+        if ($status < 200 || $status >= 300) {
+            $decoded = json_decode($body, true);
+            $detail = is_array($decoded) ? ($decoded['detail'] ?? ($decoded['title'] ?? null)) : null;
+            throw BridgeError::module(Sanitize::message((string) $detail, 'Could not save DNS records.'));
+        }
     }
 
     /**
