@@ -221,4 +221,7 @@ router.get('/pay/bkash/callback', requireLogin, async (req, res) => {
   }
 });
 
-module.exports = { router, stripeWebhook, startBkash, stripeAmount, bkashAmounts, STRIPE_GATEWAY, BKASH_GATEWAY };
+module.exports = {
+  router, stripeWebhook, startBkash, stripeAmount, isChargeableAmount: stripe.isChargeableAmount,
+  bkashAmounts, STRIPE_GATEWAY, BKASH_GATEWAY,
+};
