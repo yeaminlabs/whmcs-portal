@@ -13,7 +13,7 @@ const { completeSignIn } = require('../lib/twofactor-gate');
 const store = require('../lib/twofactor-store');
 const catalog = require('../lib/catalog');
 const pay = require('./pay');
-const { missingRegistrarContact } = require('./store');
+const { missingRegistrarContact, registrarContactStatus } = require('./store');
 const hasRegistration = (invoice) => { const v = invoice.items && invoice.items.item; return (Array.isArray(v) ? v : v ? [v] : []).some(x => x.type === 'DomainRegister'); };
 const avatars = require('../lib/avatars');
 const { ownedInvoice, ownedService, ownedDomain, ownedQuote, ownedTicket } = require('../lib/ownership');
@@ -932,7 +932,9 @@ function cleanAmount(v, { min = 1, max = 1000000 } = {}) {
 }
 
 async function renderPay(req, res, invoice, error = null, status = 200) {
-  const missingFields = hasRegistration(invoice) ? await missingRegistrarContact(req) : [];
+  const isDomainRegistration = hasRegistration(invoice);
+  const contactStatus = isDomainRegistration ? await registrarContactStatus(req) : [];
+  const missingFields = contactStatus.filter((f) => !f.present);
   const [allPaymethods, credit, card, bkash] = await Promise.all([
     catalog.paymentMethods(),
     clientCredit(req),
@@ -948,7 +950,7 @@ async function renderPay(req, res, invoice, error = null, status = 200) {
   const charges = {};
   if (card) charges[pay.STRIPE_GATEWAY] = { amount: card.charge, code: card.currency.code };
   if (bkash) charges[pay.BKASH_GATEWAY] = { amount: bkash.total, code: 'BDT', feePercent: config.bkash.feePercent };
-  res.status(status).render('invoice-pay', { title: 'Pay Invoice', invoice, paymethods, credit, error, inApp, failed, charges, missingFields });
+  res.status(status).render('invoice-pay', { title: 'Pay Invoice', invoice, paymethods, credit, error, inApp, failed, charges, missingFields, isDomainRegistration, contactStatus });
 }
 
 router.get('/invoices/:id/pay', async (req, res) => {

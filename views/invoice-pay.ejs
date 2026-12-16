@@ -1,4 +1,5 @@
 <%- include('_head') %>
+<link rel="stylesheet" href="/css/invoice.css">
 <%
 const GATEWAYS = {
   bkashcheckouturl: { name: 'bKash', desc: 'Pay from your bKash wallet', icon: 'wallet' },
@@ -18,6 +19,11 @@ const balance = Number(invoice.balance) || 0;
 const methods = paymethods;
 const selected = methods.some(m => m.module === invoice.paymentmethod) ? invoice.paymentmethod : (methods[0] && methods[0].module);
 const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String(m.displayname || m.module).split('|')[0].trim(), desc: String(m.displayname || '').split('|').slice(1).join(' ').trim(), icon: 'wallet' });
+const rawItems = invoice.items && invoice.items.item;
+const domainNames = (Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : [])
+  .filter(x => x.type === 'DomainRegister')
+  .map(x => String(x.description || '').match(/-\s*([^(]+?)\s*(?:\(|$)/))
+  .filter(Boolean).map(m => m[1].trim());
 %>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/invoices"><%= t('nav.invoices') %></a><%- icon('chev') %><a href="/invoices/<%= invoice.invoiceid %>">#<%= invoice.invoicenum || invoice.invoiceid %></a><%- icon('chev') %><span><%= t('pay.title') %></span></nav>
 <div class="pagehead"><div><h1><%= t('pay.heading', { n: invoice.invoicenum || invoice.invoiceid }) %></h1><p class="sub"><%= t('pay.due', { date: fmtDate(invoice.duedate) }) %></p></div></div>
@@ -25,8 +31,33 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
 <% if (methods.some(m => /^bkash/i.test(String(m.module)))) { %><p class="kit-help-wrap"><a class="kit-help-link" href="/downloads/bkash-invoice"><%= t('dl.bkashHelp') %></a></p><% } %>
 <% if (failed) { %><p class="alert err" role="alert"><%= t(failed === 'bkash-cancel' ? 'pay.bkashCancelled' : failed === 'bkash' ? 'pay.bkashFailed' : 'pay.cardFailed') %></p><% } %>
 
-<% if (missingFields && missingFields.length) { %>
-<section class="panel"><header>Complete your contact details to pay</header><p class="alert" style="margin:0 0 12px;background:var(--warn-bg,#fff8e1);color:var(--warn,#7a5700);border:1px solid var(--warn-line,#f5c842);border-radius:8px;padding:10px 14px;font-size:14px;">Please fill in the required details below before you can complete payment.</p><form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="co-form"><input type="hidden" name="contact_action" value="save"><% missingFields.forEach(field => { %><label><%= field.label %><input type="text" name="<%= field.name %>" required></label><% }) %><button type="submit" class="btn red">Save and continue</button></form></section>
+<% if (isDomainRegistration && missingFields.length) { %>
+<section class="cg">
+  <div class="cg-head">
+    <span class="cg-badge"><%- icon('shield') %></span>
+    <div class="cg-head-text">
+      <h2>Registrant contact required to register <%= domainNames.length ? (domainNames.length === 1 ? domainNames[0] : domainNames.length + ' domains') : 'your domain' %></h2>
+      <p>ICANN requires an accurate registrant name, address and phone number on file for every domain. We send this to the registry as your WHOIS contact and use it to reach you about the domain — it's never billed and is only shared with the registry.</p>
+    </div>
+  </div>
+  <ul class="cg-list">
+    <% contactStatus.forEach(f => { %>
+    <li class="cg-row <%= f.present ? 'ok' : 'gap' %>">
+      <span class="cg-mark"><%- icon(f.present ? 'check' : 'alert') %></span>
+      <span class="cg-label"><%= f.label %></span>
+      <% if (f.present) { %><span class="cg-have"><%= f.value %></span><% } else { %><span class="cg-missing">Missing</span><% } %>
+    </li>
+    <% }) %>
+  </ul>
+  <form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="cg-form">
+    <input type="hidden" name="contact_action" value="save">
+    <p class="cg-ask">Please add the <%= missingFields.length === 1 ? 'detail' : missingFields.length + ' details' %> below so we can complete the registration:</p>
+    <div class="cg-grid">
+      <% missingFields.forEach(field => { %><label><%= field.label %><input type="text" name="<%= field.name %>" placeholder="Your <%= field.label.toLowerCase() %>" required></label><% }) %>
+    </div>
+    <button type="submit" class="btn red cg-submit"><%- icon('check') %> Save and continue</button>
+  </form>
+</section>
 <% } %>
 <form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="checkout" id="payform">
   <div class="checkout-main">

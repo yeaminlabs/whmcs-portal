@@ -39,11 +39,17 @@ async function currencies(req) {
 const paymentMethods = () => catalog.paymentMethods();
 const REGISTRAR_FIELDS = { firstname: 'First name', lastname: 'Last name', address1: 'Address', city: 'City', country: 'Country', phonenumber: 'Phone' };
 const registrationOrder = (pending) => ['register', 'transfer'].includes(pending?.form?.domainoption);
-async function missingRegistrarContact(req) {
+/** Full registrant-contact status (present + missing), for the ICANN-required fields. */
+async function registrarContactStatus(req) {
   const data = await whmcs.call('GetClientsDetails', { clientid: req.session.clientId });
   if (data.result !== 'success' || !data.client) throw new Error('Could not verify registration contact details.');
-  return Object.entries(REGISTRAR_FIELDS).filter(([key]) => !String(data.client[key] || (key === 'phonenumber' ? data.client.phone || '' : '')).trim())
-    .map(([name, label]) => ({ name, label }));
+  return Object.entries(REGISTRAR_FIELDS).map(([name, label]) => {
+    const value = String(data.client[name] || (name === 'phonenumber' ? data.client.phone || '' : '')).trim();
+    return { name, label, present: !!value, value };
+  });
+}
+async function missingRegistrarContact(req) {
+  return (await registrarContactStatus(req)).filter((f) => !f.present).map(({ name, label }) => ({ name, label }));
 }
 
 router.use(['/store', '/checkout'], (req, res, next) => {
@@ -559,4 +565,5 @@ router.post('/checkout', async (req, res) => {
 
 router.registrationOrder = registrationOrder;
 router.missingRegistrarContact = missingRegistrarContact;
+router.registrarContactStatus = registrarContactStatus;
 module.exports = router;
