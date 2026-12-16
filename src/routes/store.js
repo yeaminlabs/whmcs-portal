@@ -37,6 +37,14 @@ async function currencies(req) {
 }
 
 const paymentMethods = () => catalog.paymentMethods();
+const REGISTRAR_FIELDS = { firstname: 'First name', lastname: 'Last name', address1: 'Address', city: 'City', country: 'Country', phonenumber: 'Phone' };
+const registrationOrder = (pending) => ['register', 'transfer'].includes(pending?.form?.domainoption);
+async function missingRegistrarContact(req) {
+  const data = await whmcs.call('GetClientsDetails', { clientid: req.session.clientId });
+  if (data.result !== 'success' || !data.client) throw new Error('Could not verify registration contact details.');
+  return Object.entries(REGISTRAR_FIELDS).filter(([key]) => !String(data.client[key] || (key === 'phonenumber' ? data.client.phone || '' : '')).trim())
+    .map(([name, label]) => ({ name, label }));
+}
 
 router.use(['/store', '/checkout'], (req, res, next) => {
   res.locals.publicPage = !req.session.clientId;
@@ -477,7 +485,8 @@ async function renderCheckout(req, res, pending, error = null, status = 200) {
     return res.redirect(303, '/store');
   }
   res.status(status).render('checkout', {
-    title: 'Checkout', loggedIn: Boolean(req.session.clientId), error, next: '/checkout', ...locals,
+    title: 'Checkout', loggedIn: Boolean(req.session.clientId), error, next: '/checkout',
+    contactFields: req.session.clientId && registrationOrder(pending) ? await missingRegistrarContact(req) : [], ...locals,
   });
 }
 
@@ -519,6 +528,23 @@ router.post('/checkout', async (req, res) => {
   if (!pending) return res.redirect(303, '/store');
   const t = res.locals.t;
   try {
+    if (registrationOrder(pending)) {
+      let missing = await missingRegistrarContact(req);
+      if (missing.length && req.body?.contact_action === 'save') {
+        const updates = {};
+        for (const field of missing) {
+          const value = cleanStr(req.body[field.name], 255);
+          if (value) updates[field.name] = value;
+        }
+        if (Object.keys(updates).length) {
+          const updated = await whmcs.call('UpdateClient', { clientid: req.session.clientId, ...updates });
+          if (updated.result !== 'success') throw new Error(updated.message || 'Could not save contact details.');
+          invalidateClient(req.session.clientId);
+        }
+        missing = await missingRegistrarContact(req);
+      }
+      if (missing.length) return renderCheckout(req, res, pending, 'Complete the required registration contact details to continue.', 422);
+    }
     const data = await placeOrder(req, t, pending);
     delete req.session.pendingOrder;
     afterOrder(req, res, data);
@@ -531,4 +557,6 @@ router.post('/checkout', async (req, res) => {
   }
 });
 
+router.registrationOrder = registrationOrder;
+router.missingRegistrarContact = missingRegistrarContact;
 module.exports = router;

@@ -91,7 +91,14 @@ const pmName = String(o.paymentmethod.name || o.paymentmethod.module).split('|')
       <header><span id="co-in-h"><%= t('pub.signedInAs', { name: session.clientName || session.clientEmail || '' }) %></span></header>
       <form method="post" action="/checkout" class="co-form" id="co-place">
         <p class="co-sub"><%= t('pub.placeNote') %></p>
-        <button type="submit" class="btn red co-btn"><%= t('pub.placeOrder') %> <%- icon('arrow') %></button>
+        <% if (contactFields && contactFields.length) { %>
+          <p class="co-sub">Complete your registration contact details before placing this domain order.</p>
+          <input type="hidden" name="contact_action" value="save">
+          <% contactFields.forEach(function(field) { %>
+            <label><%= field.label %><input type="text" name="<%= field.name %>" required autocomplete="<%= field.name === 'firstname' ? 'given-name' : field.name === 'lastname' ? 'family-name' : field.name === 'address1' ? 'street-address' : field.name === 'phonenumber' ? 'tel' : field.name === 'country' ? 'country' : 'address-level2' %>"></label>
+          <% }) %>
+        <% } %>
+        <button type="submit" class="btn red co-btn"><%= contactFields && contactFields.length ? 'Save and continue' : t('pub.placeOrder') %> <%- icon('arrow') %></button>
       </form>
     </section>
     <p class="co-trust"><%- icon('lock') %><span><%= t('conf.secure') %></span></p>
