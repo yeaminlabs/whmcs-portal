@@ -151,8 +151,13 @@ async function bkashAmounts(invoice) {
   const amount = due(invoice);
   const fee = config.bkash.feePercent > 0 ? (config.bkash.feePercent / 100) * amount : 0;
   const list = await currency.listCurrencies();
+  // GetInvoice does not reliably include account currency; resolve it from the
+  // authoritative client record instead of guessing the first currency.
+  const clientData = await whmcs.call('GetClientsDetails', { clientid: invoice.userid });
+  const client = clientData && clientData.client ? clientData.client : {};
   const fromCur = list.find((c) => c.code === invoice.currencycode)
-    || list.find((c) => invoice.currencyprefix && c.prefix === invoice.currencyprefix);
+    || list.find((c) => invoice.currencyprefix && c.prefix === invoice.currencyprefix)
+    || list.find((c) => String(c.id) === String(client.currency));
   // Prefer explicit BKASH_CURRENCY_ID; fall back to BDT (bKash's native currency).
   const toCur = list.find((c) => c.id === config.bkash.currencyId)
               || list.find((c) => c.code === 'BDT');
