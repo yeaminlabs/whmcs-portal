@@ -27,10 +27,12 @@ const origin = (req) => `${req.protocol}://${req.get('host')}`;
 const due = (invoice) => Math.max(0, Number(invoice.balance) || 0);
 
 /** Resolves the invoice's currency from the list, using currencyprefix as a secondary key. */
-function invoiceCurrencyFrom(invoice, list) {
+function invoiceCurrencyFrom(invoice, list, accountCurrency = null) {
   return list.find((c) => c.code === invoice.currencycode)
       || list.find((c) => invoice.currencyprefix && c.prefix === invoice.currencyprefix)
-      || list[0];
+      || list.find((c) => invoice.currency && String(c.id) === String(invoice.currency))
+      || list.find((c) => accountCurrency && (String(c.id) === String(accountCurrency.id || accountCurrency.currency) || c.code === accountCurrency.code || c.code === accountCurrency.currency_code))
+      || null;
 }
 
 async function setGateway(invoice, gateway) {
@@ -45,12 +47,18 @@ const notFound = (res) => res.status(404).render('error', { title: 'Not found', 
 async function stripeAmount(invoice) {
   const amount = due(invoice);
   const list = await currency.listCurrencies();
-  const from = invoiceCurrencyFrom(invoice, list);
-  // Prefer explicit STRIPE_CURRENCY_ID; fall back to USD; last resort: invoice currency.
+  let from = invoiceCurrencyFrom(invoice, list);
+  if (!from && invoice.userid) {
+    const details = await whmcs.call('GetClientsDetails', { clientid: invoice.userid, stats: true }).catch(() => null);
+    from = invoiceCurrencyFrom(invoice, list, details && details.client);
+  }
+  if (!from) throw new Error('Invoice currency could not be determined safely');
+  // Prefer explicit STRIPE_CURRENCY_ID; fall back to USD.
   const to = list.find((c) => c.id === config.stripe.currencyId)
-           || list.find((c) => c.code === 'USD')
-           || from;
-  const charge = currency.convertAmount(amount, from, to) ?? amount;
+           || list.find((c) => c.code === 'USD');
+  if (!to) throw new Error('Stripe currency is not configured');
+  const charge = currency.convertAmount(amount, from, to);
+  if (charge == null) throw new Error('Invoice currency conversion is unavailable');
   return { amount, charge, minor: Math.round(charge * 100), currency: to };
 }
 

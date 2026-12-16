@@ -16,6 +16,8 @@ const config = require('../../src/config');
 const catalog = require('../../src/lib/catalog');
 const { ownedInvoice } = require('../../src/lib/ownership');
 const { getClient } = require('../../src/lib/client');
+const whmcs = require('../../src/lib/whmcs');
+const currency = require('../../src/lib/currency');
 const pay = require('../../src/routes/pay');
 const portal = require('../../src/routes/portal');
 
@@ -27,6 +29,8 @@ describe('invoice payment page', () => {
   const originalStripeEnabled = config.stripe.enabled;
   let amountSpy;
   let methodsSpy;
+  let currencySpy;
+  let whmcsSpy;
 
   beforeEach(() => {
     config.stripe.enabled = true;
@@ -43,12 +47,41 @@ describe('invoice payment page', () => {
   afterEach(() => {
     amountSpy.mockRestore();
     methodsSpy.mockRestore();
+    currencySpy?.mockRestore();
+    whmcsSpy?.mockRestore();
     config.stripe.enabled = originalStripeEnabled;
     jest.clearAllMocks();
   });
 
-  test('low-amount invoice renders normally and keeps Stripe selectable', async () => {
-    const req = { params: { id: '5058' }, session: { clientId: 42 }, query: {} };
+  test('invoice 5059 resolves omitted invoice currency from WHMCS client USD and charges $5.26', async () => {
+    ownedInvoice.mockResolvedValue({ invoiceid: 5059, userid: 2767, status: 'Unpaid', balance: '5.26' });
+    amountSpy.mockRestore();
+    currencySpy = jest.spyOn(currency, 'listCurrencies').mockResolvedValue([
+      { id: 1, code: 'BDT', prefix: '৳', rate: 1, format: 2 },
+      { id: 2, code: 'USD', prefix: '$', rate: 0.00813, format: 2 },
+    ]);
+    whmcsSpy = jest.spyOn(whmcs, 'call').mockResolvedValue({ result: 'success', client: { currency: '2' } });
+    const result = await pay.stripeAmount(await ownedInvoice());
+    expect(whmcsSpy).toHaveBeenCalledWith('GetClientsDetails', { clientid: 2767, stats: true });
+    expect(result).toMatchObject({ amount: 5.26, charge: 5.26, minor: 526, currency: { code: 'USD' } });
+  });
+
+  test('currency ambiguity fails closed instead of converting invoice balance as BDT', async () => {
+    ownedInvoice.mockResolvedValue({ invoiceid: 5059, userid: 2767, status: 'Unpaid', balance: '5.26' });
+    amountSpy.mockRestore();
+    currencySpy = jest.spyOn(currency, 'listCurrencies').mockResolvedValue([
+      { id: 1, code: 'BDT', prefix: '৳', rate: 1, format: 2 },
+      { id: 2, code: 'USD', prefix: '$', rate: 0.00813, format: 2 },
+    ]);
+    whmcsSpy = jest.spyOn(whmcs, 'call').mockResolvedValue({ result: 'success', client: { currency: '99' } });
+    await expect(pay.stripeAmount(await ownedInvoice())).rejects.toThrow('Invoice currency could not be determined safely');
+  });
+
+  test.each([
+    ['normal client session', { clientId: 42 }],
+    ['admin impersonation session', { clientId: 42, impersonating: true, impersonatingName: 'SNBD QA Isolation' }],
+  ])('%s renders the enabled Stripe method for a low-amount invoice', async (_label, session) => {
+    const req = { params: { id: '5058' }, session, query: {} };
     const res = {
       locals: { t: key => key },
       status: jest.fn().mockReturnThis(),
