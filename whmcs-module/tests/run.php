@@ -742,6 +742,18 @@ test('n8n get_logs returns log text', function () {
 
 // ---------------------------------------------------------------- google token purge
 
+test('DNS normalisation keeps Spaceship MX fields after save confirmation', function (): void {
+    $method = new ReflectionMethod(\SnbdPortalBridge\RegistrarDns::class, 'normaliseRecord');
+    $record = $method->invoke(null, [
+        'name' => '@', 'type' => 'MX', 'exchange' => 'mx2.zoho.com',
+        'preference' => 20, 'ttl' => 1800,
+    ]);
+    same([
+        'hostname' => '@', 'type' => 'MX', 'address' => 'mx2.zoho.com',
+        'ttl' => 1800, 'priority' => 20,
+    ], $record, 'Spaceship MX aliases are mapped to portal fields');
+});
+
 test('google purge: signature matches the portal scheme (label, client id, timestamp)', function (): void {
     $sig = \SnbdPortalBridge\GooglePurge::signature(42, 1797000000, 'fixture-secret-value-0123456789');
     same(hash_hmac('sha256', "google-purge\n42\n1797000000", 'fixture-secret-value-0123456789'), $sig, 'signature');

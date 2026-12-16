@@ -179,13 +179,25 @@ final class RegistrarDns
         if (!is_array($rec)) return null;
         $type = strtoupper(trim((string) ($rec['type'] ?? '')));
         if ($type === '' || !in_array($type, self::ALLOWED_TYPES, true)) return null;
+        // Spaceship returns its API names (name, exchange/preference, value,
+        // cname, nameserver), while other WHMCS registrar hooks return the
+        // portal's generic hostname/address/priority names. Accept both so a
+        // successful save survives the bridge's confirmation read-back.
+        $hostname = $rec['hostname'] ?? $rec['name'] ?? '';
+        $address = $rec['address'] ?? match ($type) {
+            'MX' => $rec['exchange'] ?? '',
+            'TXT' => $rec['value'] ?? '',
+            'CNAME' => $rec['cname'] ?? '',
+            'NS' => $rec['nameserver'] ?? '',
+            default => '',
+        };
         $entry = [
-            'hostname' => (string) ($rec['hostname'] ?? ''),
+            'hostname' => (string) $hostname,
             'type'     => $type,
-            'address'  => (string) ($rec['address'] ?? ''),
+            'address'  => (string) $address,
             'ttl'      => max(0, (int) ($rec['ttl'] ?? 3600)),
         ];
-        if ($type === 'MX') $entry['priority'] = max(0, (int) ($rec['priority'] ?? 10));
+        if ($type === 'MX') $entry['priority'] = max(0, (int) ($rec['priority'] ?? $rec['preference'] ?? 10));
         return $entry;
     }
 }
