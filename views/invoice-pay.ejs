@@ -26,8 +26,8 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
 <% if (failed) { %><p class="alert err" role="alert"><%= t(failed === 'bkash-cancel' ? 'pay.bkashCancelled' : failed === 'bkash' ? 'pay.bkashFailed' : 'pay.cardFailed') %></p><% } %>
 
 <% if (missingFields && missingFields.length) { %>
-<section class="panel"><header>Complete registration contact details</header><form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="co-form"><input type="hidden" name="contact_action" value="save"><% missingFields.forEach(field => { %><label><%= field.label %><input type="text" name="<%= field.name %>" required></label><% }) %><button type="submit" class="btn red">Save and continue</button></form></section>
-<% } else { %>
+<section class="panel"><header>Complete your contact details to pay</header><p class="alert" style="margin:0 0 12px;background:var(--warn-bg,#fff8e1);color:var(--warn,#7a5700);border:1px solid var(--warn-line,#f5c842);border-radius:8px;padding:10px 14px;font-size:14px;">Please fill in the required details below before you can complete payment.</p><form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="co-form"><input type="hidden" name="contact_action" value="save"><% missingFields.forEach(field => { %><label><%= field.label %><input type="text" name="<%= field.name %>" required></label><% }) %><button type="submit" class="btn red">Save and continue</button></form></section>
+<% } %>
 <form method="post" action="/invoices/<%= invoice.invoiceid %>/pay" class="checkout" id="payform">
   <div class="checkout-main">
     <section class="panel step" aria-labelledby="pay-h">
@@ -59,8 +59,13 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
         <% const displayBal = convert(balance, cc); if (displayBal && cc !== displayCurrency.code) { %>
           <p class="sum-note">≈ <%= displayBal %></p>
         <% } %>
+        <% if (missingFields && missingFields.length) { %>
+        <button type="submit" class="btn red sum-cta" disabled aria-disabled="true"><%= t('pay.continue') %> <%- icon('arrow') %></button>
+        <p class="sum-note" style="color:var(--bad,#b91c1c);font-size:13px;margin-top:8px;text-align:center;"><%- icon('lock') %> Fill in your contact details above to continue</p>
+        <% } else { %>
         <button type="submit" class="btn red sum-cta"><%= t('pay.continue') %> <%- icon('arrow') %></button>
         <p class="sum-secure"><%- icon('lock') %><%= t('pay.secureInApp') %></p>
+        <% } %>
       </div>
     </div>
   </aside>
@@ -68,9 +73,9 @@ const label = (m) => (GATEWAYS[String(m.module).toLowerCase()] || { name: String
 <script>
 document.getElementById('payform').addEventListener('submit', (e) => {
   const btn = e.target.querySelector('.sum-cta');
+  if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
   btn.setAttribute('aria-disabled', 'true');
   btn.textContent = <%- JSON.stringify(t('pay.opening')) %>;
 });
 </script>
-<% } %>
 <%- include('_foot') %>
