@@ -202,6 +202,7 @@ router.get('/pay/bkash/callback', requireLogin, async (req, res) => {
   const paymentID = cleanStr(req.query.paymentID, 100);
   const status = cleanStr(req.query.status, 20).toLowerCase();
   const pending = (req.session.bkash || {})[paymentID];
+  let confirmedTrxID = null;
   try {
     if (!pending || String(pending.invoiceid) !== String(invoiceId)) return res.redirect(303, `/invoices/${invoiceId}/pay?failed=bkash`);
     if (status !== 'success') {
@@ -215,6 +216,7 @@ router.get('/pay/bkash/callback', requireLogin, async (req, res) => {
     if (!result || result.transactionStatus !== 'Completed' || !result.trxID) {
       return res.redirect(303, `/invoices/${invoiceId}/pay?failed=bkash`);
     }
+    confirmedTrxID = result.trxID;
     const intent = bkashIntent.get(paymentID);
     const fresh = await ownedInvoice(req.session.clientId, invoiceId);
     bkashGuard.verify(intent, fresh, result);
@@ -230,6 +232,15 @@ router.get('/pay/bkash/callback', requireLogin, async (req, res) => {
     res.redirect(303, `/invoices/${invoiceId}?paid=bkash`);
   } catch (e) {
     console.error('[pay] bkash completion failed:', e.message);
+    // bKash confirmed the payment but downstream processing failed — check if WHMCS already has it
+    if (confirmedTrxID) {
+      try {
+        const freshInvoice = await ownedInvoice(req.session.clientId, invoiceId);
+        if (freshInvoice && String(freshInvoice.status).toLowerCase() === 'paid') {
+          return res.redirect(303, `/invoices/${invoiceId}?paid=bkash`);
+        }
+      } catch (_) {}
+    }
     res.redirect(303, `/invoices/${invoiceId}?paid=check`);
   }
 });

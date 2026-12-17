@@ -376,7 +376,10 @@ router.get('/invoices/:id', async (req, res) => {
         require('../lib/tracking').queue(req, require('../lib/tracking').invoicePurchaseEvent(invoice));
       }
     }
-    res.render('invoice', { title: `Invoice #${invoice.invoicenum || invoice.invoiceid}`, invoice, items, notice: ['credit', 'card', 'bkash', 'processing', 'check'].includes(req.query.paid) ? req.query.paid : null });
+    let notice = ['credit', 'card', 'bkash', 'processing', 'check'].includes(req.query.paid) ? req.query.paid : null;
+    // If the invoice is already paid in WHMCS, show thank-you even if the portal flagged it as 'check'
+    if (notice === 'check' && String(invoice.status).toLowerCase() === 'paid') notice = 'bkash';
+    res.render('invoice', { title: `Invoice #${invoice.invoicenum || invoice.invoiceid}`, invoice, items, notice });
   } catch (e) {
     res.render('error', { title: 'Invoice', message: e.message, back: '/invoices' });
   }

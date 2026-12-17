@@ -17,6 +17,22 @@ describe('bKash guarded amounts', () => {
     ['amount', { amount: '124.00' }], ['currency', { currency: 'USD' }], ['payment id', { paymentID: 'p2' }],
   ])('rejects mismatched %s', (_, change) => expect(() => guard.verify(intent, invoice, { paymentID: 'p1', currency: 'BDT', amount: '123.00', ...change })).toThrow(/mismatch/));
   test('rejects changed invoice balance before credit', () => expect(() => guard.verify(intent, { ...invoice, balance: '4.25' }, { paymentID: 'p1', currency: 'BDT', amount: '123.00' })).toThrow(/changed/));
+  test('accepts when invoice currencycode is empty (resolved via fallback at payment creation)', () => {
+    // invoice.currencycode can be blank when WHMCS omits it; guard must not throw
+    expect(() => guard.verify(intent, { ...invoice, currencycode: '' }, { paymentID: 'p1', currency: 'BDT', amount: '123.00' })).not.toThrow();
+  });
+  test('accepts when invoice currencycode is null', () => {
+    expect(() => guard.verify(intent, { ...invoice, currencycode: null }, { paymentID: 'p1', currency: 'BDT', amount: '123.00' })).not.toThrow();
+  });
+  test('logs a warning (not a throw) when stored and current currency differ but both are set', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => guard.verify({ ...intent, invoice_currency: 'USD' }, { ...invoice, currencycode: 'BDT' }, { paymentID: 'p1', currency: 'BDT', amount: '123.00' })).not.toThrow();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('currency mismatch'));
+    warnSpy.mockRestore();
+  });
+  test('still throws on actual BDT amount mismatch regardless of currency', () => {
+    expect(() => guard.verify(intent, { ...invoice, currencycode: '' }, { paymentID: 'p1', currency: 'BDT', amount: '999.00' })).toThrow(/mismatch/);
+  });
   test('claims an intent once so duplicate callbacks cannot credit twice', () => {
     const file = path.join('/tmp', `bkash-test-${process.pid}.sqlite`);
     process.env.BKASH_INTENT_DB = file;
