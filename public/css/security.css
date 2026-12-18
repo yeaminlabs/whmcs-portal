@@ -8,19 +8,40 @@
 .sc-done{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem;padding:.8rem 1rem;background:#E8F3EE;border:1px solid #BFE0CF;border-radius:12px;color:#26704E;font-weight:600}
 .sc-done .ico{width:1.1rem;height:1.1rem}
 .sc-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(16rem,1fr);gap:1.25rem;align-items:start;max-width:62rem}
-.sc-card{position:relative;background:#fff;border:1px solid #E1DAD4;border-radius:18px;box-shadow:0 1px 2px rgba(48,41,46,.04),0 14px 30px -24px rgba(48,41,46,.35);overflow:hidden;animation:scUp .45s .06s cubic-bezier(.2,.8,.2,1) both}
-.sc-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#E1DAD4 0,#E1DAD4 88%,#BE3045 100%)}
-.sc-form{display:grid;gap:1rem;padding:1.5rem}
+
+/* Cards: rounded, accent-topped, elevated — same language as the invoice contact-gate card. */
+.sc-card{position:relative;background:#fff;border:1px solid #E1DAD4;border-radius:16px;box-shadow:0 1px 2px rgba(48,41,46,.04),0 12px 28px -18px rgba(48,41,46,.3);overflow:hidden;animation:scUp .45s .06s cubic-bezier(.2,.8,.2,1) both}
+.sc-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#8A550F,#BE3045)}
+.sc-card.sc-me::before,.sc-card.sc-tips::before{background:linear-gradient(90deg,#26704E,#42736B)}
+.sc-card.sc-recovery::before,.sc-card.sc-help::before{display:none}
+.sc-form{display:grid;gap:1.1rem;padding:1.5rem}
 .sc-card-head h2{margin:0;color:#30292E;font-size:1.125rem;font-weight:800}
 .sc-card-head p{margin:.2rem 0 0;color:#685F65;font-size:.875rem}
-.sc-2fa{display:grid;gap:.65rem;padding:1.25rem}
+
+/* Input fields: icon + input + reveal toggle inside one consistent pill (was unstyled). */
+.sc-card .af-field{display:grid;gap:.4rem;min-width:0}
+.sc-card .af-label{font-size:.8125rem;font-weight:700;color:#463E44}
+.sc-card .af{position:relative;display:flex;align-items:center;gap:.65rem;height:48px;padding:0 .9rem;border:1px solid #E1DAD4;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.sc-card .af:focus-within{border-color:#BE3045;box-shadow:0 0 0 4px rgba(190,48,69,.14)}
+.sc-card .af>.ico{flex:none;width:1.125rem;height:1.125rem;color:#9A9095;transition:color .15s}
+.sc-card .af:focus-within>.ico{color:#BE3045}
+.sc-card .af input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:none;font:inherit;font-size:.9375rem;color:#111}
+.sc-card .af input::placeholder{color:#A79D98}
+.sc-card .af-eye{flex:none;display:grid;place-items:center;width:2rem;height:2rem;margin:0 -.3rem 0 0;border:0;border-radius:8px;background:none;color:#9A9095;cursor:pointer}
+.sc-card .af-eye:hover{background:#F4F1EE;color:#463E44}
+.sc-card .af-eye .ico{width:1.05rem;height:1.05rem}
+
+.sc-2fa{display:grid;gap:.9rem;padding:1.25rem}
 .sc-2fa h2{display:flex;align-items:center;gap:.5rem;margin:0;color:#30292E;font-size:1rem;font-weight:800}
 .sc-2fa h2 .ico{width:1.1rem;height:1.1rem;color:#42736B}
 .sc-2fa p{margin:0;color:#4A4348;font-size:.875rem;font-weight:700}
 .sc-card-note{color:#685F65;font-size:.8125rem;line-height:1.45}
 .sc-2fa .btn{justify-self:start}
+.sc-status{border:1px solid transparent}
+.sc-status.is-on{background:#E8F4EE;border-color:#BFE0CF;color:#26704E}
+.sc-status.is-off{background:#FFF3D9;border-color:#F2D9A8;color:#8A550F}
+
 .sc-recovery{display:flex;gap:.85rem;padding:1.1rem 1.25rem;background:#FFF9F0;border-color:#EBDDC7}
-.sc-recovery::before{display:none}
 .sc-recovery-ico{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border-radius:12px;background:#fff;color:#BE3045}
 .sc-recovery-ico .ico{width:1.2rem;height:1.2rem}
 .sc-recovery h2{margin:0;color:#30292E;font-size:.9375rem;font-weight:800}
@@ -28,35 +49,43 @@
 .sc-recovery a{display:inline-flex;align-items:center;gap:.4rem;color:#BE3045;font-weight:700;font-size:.875rem}
 .sc-recovery a .ico{width:.95rem;height:.95rem;transition:transform .18s}
 .sc-recovery a:hover .ico{transform:translateX(3px)}
-.sc-meter{display:flex;align-items:center;gap:.75rem;margin:-.25rem 0 0}
+
+/* Strength meter */
+.sc-meter{display:flex;align-items:center;gap:.75rem;margin:-.15rem 0 0}
 .sc-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;flex:1}
-.sc-bars i{height:.4rem;border-radius:999px;background:#E9E3DE;transition:background .25s}
+.sc-bars i{display:block;height:.4rem;border-radius:999px;background:#E9E3DE;transition:background .25s}
 .sc-bars i.on.s1{background:#A1263A}
 .sc-bars i.on.s2{background:#C98A3A}
 .sc-bars i.on.s3{background:#42736B}
 .sc-bars i.on.s4{background:#26704E}
-.sc-meter-label{min-width:4.5rem;text-align:right;color:#30292E;font-size:.8125rem}
-.sc-rules{list-style:none;margin:-.25rem 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.35rem .75rem}
-.sc-rules li{display:flex;align-items:center;gap:.5rem;color:#685F65;font-size:.8125rem}
-.sc-rules i{position:relative;flex:none;width:1rem;height:1rem;border-radius:50%;border:1.5px solid #CFC6C0;transition:background .2s,border-color .2s}
-.sc-rules li.is-ok{color:#26704E}
+.sc-meter-label{min-width:4.5rem;text-align:right;color:#30292E;font-size:.8125rem;font-weight:700}
+
+/* Requirement checklist: same status-chip pattern as the invoice contact-gate rows —
+   a filled colour row with a real check icon once the requirement is met. */
+.sc-rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.5rem .75rem}
+.sc-rules li{display:flex;align-items:center;gap:.55rem;padding:.5rem .7rem;border-radius:10px;background:#FAF9F7;border:1px solid #F0EEE9;color:#685F65;font-size:.8125rem;font-weight:600;transition:background .2s,border-color .2s,color .2s}
+.sc-rules i{position:relative;flex:none;display:grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;background:#fff;border:1.5px solid #CFC6C0;transition:background .2s,border-color .2s}
+.sc-rules li.is-ok{background:#F4FAF7;border-color:#DCEFE4;color:#26704E}
 .sc-rules li.is-ok i{background:#26704E;border-color:#26704E}
-.sc-rules li.is-ok i::after{content:"";position:absolute;left:.28rem;top:.1rem;width:.22rem;height:.45rem;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sc-rules li.is-ok i::after{content:"";position:absolute;left:.32rem;top:.14rem;width:.24rem;height:.48rem;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .sc-save{margin-top:.25rem}
+
 .sc-side{display:grid;gap:1rem}
 .sc-me{display:flex;align-items:center;gap:.9rem;padding:1.1rem 1.25rem}
 .sc-me-avatar{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%;background:#30292E;color:#fff;font-weight:800}
 .sc-me small{display:block;color:#685F65;font-size:.75rem}
 .sc-me b{display:block;color:#30292E;font-size:.9375rem}
 .sc-me span:not(.sc-me-avatar){display:block;color:#685F65;font-size:.8125rem;overflow-wrap:anywhere}
+
 .sc-tips{padding:1.15rem 1.25rem}
 .sc-tips h2{display:flex;align-items:center;gap:.5rem;margin:0 0 .75rem;color:#30292E;font-size:.9375rem;font-weight:800}
 .sc-tips h2 .ico{width:1.1rem;height:1.1rem;color:#42736B}
 .sc-tips ul{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
 .sc-tips li{display:grid;grid-template-columns:auto 1fr;gap:.6rem;color:#4A4348;font-size:.8125rem;line-height:1.5}
-.sc-tips li .ico{width:1rem;height:1rem;margin-top:.15rem;color:#42736B}
+.sc-tips li .ico-circle{display:grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;background:#E8F4EE;color:#26704E}
+.sc-tips li .ico-circle .ico{width:.7rem;height:.7rem;margin:0}
+
 .sc-help{display:flex;gap:.9rem;padding:1.1rem 1.25rem;background:#FBEDEE;border-color:#F0D5D9}
-.sc-help::before{display:none}
 .sc-help-ico{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border-radius:12px;background:#fff;color:#BE3045}
 .sc-help-ico .ico{width:1.2rem;height:1.2rem}
 .sc-help b{display:block;color:#30292E;font-size:.9375rem}
@@ -64,32 +93,28 @@
 .sc-help a{display:inline-flex;align-items:center;gap:.4rem;color:#BE3045;font-weight:700;font-size:.875rem}
 .sc-help a .ico{width:.95rem;height:.95rem;transition:transform .18s}
 .sc-help a:hover .ico{transform:translateX(3px)}
-@keyframes scUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media(max-width:900px){.sc-grid{grid-template-columns:1fr}.sc-rules{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.sc-head,.sc-card{animation:none}}
 
-/* Keep account settings compact and readable at every viewport. */
+@keyframes scUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Layout: password spans its own column; 2FA, signed-in-as, tips and help stack in the
+   side column. A future card (e.g. active sessions / login history) can slot into
+   either area by adding it to the matching grid-area without touching this layout. */
 .sc-grid{grid-template-areas:"password factor" "password details" "recovery details";grid-template-rows:auto 1fr auto}
 .sc-form{grid-area:password}
-.sc-2fa{grid-area:factor;gap:1rem}
+.sc-2fa{grid-area:factor}
 .sc-recovery{grid-area:recovery}
 .sc-side{grid-area:details}
-.sc-card{border-radius:14px;box-shadow:none;animation:none;min-width:0}
-.sc-card::before{display:none}
-.sc-head{animation:none}
-.sc-2fa p.sc-2fa-desc{font-weight:400;line-height:1.65;color:#685F65}
 .sc-2fa-top>div,.sc-me>div{min-width:0}
 .sc-2fa h2{line-height:1.5;overflow-wrap:anywhere}
 .sc-btn{min-height:44px;box-sizing:border-box;justify-content:center;text-align:center;line-height:1.5;white-space:normal}
 .sc-btn:focus-visible,.tf-cancel:focus-visible,.sc-recovery a:focus-visible,.sc-help a:focus-visible{outline:3px solid #BE3045;outline-offset:4px}
-.sc-btn:hover{transform:none;box-shadow:none;background:#483D44}
 .sc-btn-danger:hover{background:#FDF2F4}
-.tf-card{gap:1.25rem}
 .tf-qr{background:#fff;border-style:solid}
 .tf-qr img{height:auto;aspect-ratio:1}
 .tf-form input{min-width:0;font-size:1rem;caret-color:#BE3045}
 .tf-key,.tf-codes code{user-select:all;overflow-wrap:anywhere}
 .tf-cancel{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
-@media(max-width:900px){.sc-grid{grid-template-areas:"factor" "password" "recovery" "details";grid-template-rows:auto}}
+
+@media(max-width:900px){.sc-grid{grid-template-columns:1fr;grid-template-areas:"factor" "password" "recovery" "details";grid-template-rows:auto}.sc-rules{grid-template-columns:1fr}}
 @media(max-width:520px){.sc-form,.sc-2fa,.tf-card{padding:1.1rem}.sc-head{align-items:flex-start}.sc-head h1{font-size:1.5rem}.tf-actions{align-items:stretch}.tf-actions .sc-btn{width:100%}.sc-2fa .sc-btn{justify-self:stretch}.sc-status{line-height:1.6}.tf-key{letter-spacing:.02em}}
-@media(prefers-reduced-motion:reduce){.sc-btn,.sc-recovery a .ico,.sc-help a .ico{transition:none}}
+@media(prefers-reduced-motion:reduce){.sc-head,.sc-card,.sc-btn,.sc-recovery a .ico,.sc-help a .ico{animation:none;transition:none}}
