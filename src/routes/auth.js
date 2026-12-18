@@ -10,6 +10,8 @@ const config = require('../config');
 const { consume } = require('../lib/portal-sso');
 const mailer = require('../lib/mailer');
 const resetTokens = require('../lib/reset-tokens');
+const passwordPolicy = require('../lib/password-policy');
+const whmcsUser = require('../lib/whmcs-user');
 
 const router = express.Router();
 
@@ -169,11 +171,11 @@ router.post('/reset-password', async (req, res) => {
   }
   const fail = (error) => res.render('reset-password', { title: 'Reset password', token, error, done: null });
   const newpw = String(req.body.newpw || '');
-  if (newpw.length < 8 || !/[a-z]/i.test(newpw) || !/[0-9]/.test(newpw)) return fail(t('sec.rule'));
+  if (!passwordPolicy.meetsPolicy(newpw)) return fail(t('sec.rule'));
   if (newpw !== String(req.body.confirmpw || '')) return fail(t('err.pwMatch'));
   try {
-    const data = await whmcs.call('UpdateClient', { clientid: entry.clientId, password2: newpw });
-    if (data.result !== 'success') return fail(data.message || t('err.pwFail'));
+    const user = await whmcsUser.loginUser(entry.clientId, null, entry.email);
+    if (!user.userId || !await whmcsUser.setPassword(entry.clientId, user, newpw)) return fail(t('err.pwFail'));
     resetTokens.consume(token);
     res.redirect(303, '/login?reset=1');
   } catch (e) { fail(t('err.pwFail')); }

@@ -25,7 +25,7 @@
     </label>
 
     <label class="af-field"><span class="af-label"><%= t('sec.new') %></span>
-      <span class="af"><%- icon('key') %><input type="password" name="newpw" id="newpw" required minlength="8" autocomplete="new-password" aria-describedby="pwMeter pwRules">
+      <span class="af"><%- icon('key') %><input type="password" name="newpw" id="newpw" required minlength="12" autocomplete="new-password" aria-describedby="pwMeter pwRules">
         <button type="button" class="af-eye" data-eye aria-label="<%= t('auth.showPassword') %>" aria-pressed="false"><%- icon('eye') %></button></span>
     </label>
 
@@ -38,11 +38,12 @@
       <li data-rule="len"><i aria-hidden="true"></i><%= t('sec.reqLen') %></li>
       <li data-rule="letter"><i aria-hidden="true"></i><%= t('sec.reqLetter') %></li>
       <li data-rule="num"><i aria-hidden="true"></i><%= t('sec.reqNum') %></li>
+      <li data-rule="strong"><i aria-hidden="true"></i><%= t('sec.reqStrength') %></li>
       <li data-rule="match"><i aria-hidden="true"></i><%= t('sec.reqMatch') %></li>
     </ul>
 
     <label class="af-field"><span class="af-label"><%= t('sec.confirm') %></span>
-      <span class="af"><%- icon('key') %><input type="password" name="confirmpw" id="confirmpw" required minlength="8" autocomplete="new-password">
+      <span class="af"><%- icon('key') %><input type="password" name="confirmpw" id="confirmpw" required minlength="12" autocomplete="new-password">
         <button type="button" class="af-eye" data-eye aria-label="<%= t('auth.showPassword') %>" aria-pressed="false"><%- icon('eye') %></button></span>
     </label>
 
@@ -167,14 +168,16 @@
   var names = [<%- JSON.stringify(t('sec.s0')) %>, <%- JSON.stringify(t('sec.s1')) %>, <%- JSON.stringify(t('sec.s2')) %>, <%- JSON.stringify(t('sec.s3')) %>, <%- JSON.stringify(t('sec.s4')) %>];
   function update() {
     var v = pw.value;
-    var ok = { len: v.length >= 8, letter: /[a-z]/i.test(v), num: /[0-9]/.test(v), match: v.length > 0 && v === cf.value };
+    var count = function (re) { return Math.min((v.match(re) || []).length, 3); };
+    var strength = Math.min(v.length, 5) * 10 - 20 + count(/[0-9]/g) * 10 + count(/\W/g) * 15 + count(/[A-Z]/g) * 10;
+    var ok = { strong: strength >= 50, len: v.length >= 12, letter: /[a-z]/i.test(v), num: /[0-9]/.test(v), match: v.length > 0 && v === cf.value };
     Object.keys(ok).forEach(function (k) { rules[k].classList.toggle('is-ok', ok[k]); });
     var score = 0;
     if (v.length) {
       score = 1;
       if (ok.len) score++;
-      if (ok.letter && ok.num) score++;
-      if (v.length >= 12 && /[^a-z0-9]/i.test(v) && /[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+      if (ok.letter && ok.num && ok.strong) score++;
+      if (v.length >= 14 && /[^a-z0-9]/i.test(v) && /[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
       if (!ok.len) score = 1;
     }
     bars.forEach(function (b, i) { b.className = i < score ? 'on s' + score : ''; });
@@ -200,7 +203,7 @@ const hide = (el) => { if (el) el.hidden = true; };
 const setError = (id, msg) => {
   const el = $(id);
   if (!el) return;
-  if (msg) { el.textContent = msg; hide(el) === null; el.hidden = false; } else { el.hidden = true; }
+  if (msg) { el.textContent = msg; el.hidden = false; } else { el.hidden = true; }
 };
 const btnState = (btn, busy) => {
   if (!btn) return;
@@ -220,23 +223,23 @@ const fetchJson = async (path, body) => {
 
 (() => {
   const statusEl = $('tfStatus');
-  const descEl = $('tfDesc');
 
   // Open setup flow
   $('tfSetupOpen')?.addEventListener('click', async () => {
-    hide($('tfSetupOpen')); show($('tfSetupLoading')); hide($('tfSetupError'));
+    hide($('tfSetupOpen')); show($('tfSetupState')); show($('tfSetupLoading')); hide($('tfSetupError'));
     // Starting enrollment creates a short-lived secret in the session, so use
     // POST to match the API route (and avoid a GET/POST mismatch).
     const { ok, data } = await fetchJson('/api/2fa/setup', {});
     hide($('tfSetupLoading'));
-    if (!ok) { setError('tfSetupError', data.error || 'Setup failed.'); show($('tfSetupOpen')); return; }
+    // The server-rendered setup page reports the problem.
+    if (!ok) { location.assign('/security/2fa/setup'); return; }
     $('tfQrImg').src = data.qr;
     $('tfSetupKey').textContent = data.secret;
     hide($('tfSetupLoading')); show($('tfSetupReady'));
   });
 
   $('tfSetupCancel')?.addEventListener('click', () => {
-    hide($('tfSetupReady')); hide($('tfSetupError')); show($('tfSetupOpen'));
+    hide($('tfSetupState')); hide($('tfSetupReady')); hide($('tfSetupError')); show($('tfSetupOpen'));
   });
 
   $('tfSetupForm')?.addEventListener('submit', async (e) => {
@@ -250,38 +253,31 @@ const fetchJson = async (path, body) => {
     for (const c of (data.codes || [])) {
       const li = document.createElement('li'); li.textContent = c; list.appendChild(li);
     }
-    hide($('tfSetupReady')); show($('tfBackupState'));
+    hide($('tfSetupState')); show($('tfBackupState'));
     statusEl.textContent = statusEl.dataset.on || '';
     statusEl.className = 'sc-status is-on';
-    $('tfBackupCount').textContent = (data.codes || []).length;
-    hide($('tfSetupOpen')); show($('tfRemoveOpen'));
   });
 
-  $('tfBackupDone')?.addEventListener('click', () => {
-    hide($('tfBackupState')); show($('tfRemoveOpen'));
-  });
+  // Reload so the card shows the matching buttons and count.
+  $('tfBackupDone')?.addEventListener('click', () => location.assign('/security?tf=on'));
 
   // Open remove flow
   $('tfRemoveOpen')?.addEventListener('click', () => {
-    hide($('tfRemoveOpen')); show($('tfRemoveReady')); hide($('tfRemoveError'));
+    hide($('tfRemoveOpen')); show($('tfRemoveState')); show($('tfRemoveReady')); hide($('tfRemoveError'));
   });
 
   $('tfRemoveCancel')?.addEventListener('click', () => {
-    hide($('tfRemoveReady')); hide($('tfRemoveError')); show($('tfRemoveOpen'));
+    hide($('tfRemoveState')); hide($('tfRemoveReady')); hide($('tfRemoveError')); show($('tfRemoveOpen'));
   });
 
   $('tfRemoveForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const code = e.target.elements.code.value.replace(/\s/g, '');
     btnState($('tfRemoveBtn'), true); setError('tfRemoveError', '');
-    const { ok } = await fetchJson('/api/2fa/remove', { code });
+    const { ok, data } = await fetchJson('/api/2fa/remove', { code });
     btnState($('tfRemoveBtn'), false);
-    if (!ok) { setError('tfRemoveError', 'Removal failed.'); return; }
-    hide($('tfRemoveReady')); show($('tfSetupOpen'));
-    statusEl.textContent = statusEl.dataset.off || '';
-    statusEl.className = 'sc-status is-off';
-    $('tfBackupCount').textContent = 0;
-    hide($('tfRemoveOpen'));
+    if (!ok) { setError('tfRemoveError', data.error || 'Removal failed.'); return; }
+    location.assign('/security?tf=off');
   });
 })();
 </script>

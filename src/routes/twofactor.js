@@ -59,6 +59,12 @@ router.get('/login/2fa/cancel', (req, res) => {
   res.redirect('/login');
 });
 
+// An admin viewing as the customer must not enrol them: it would lock the customer out.
+router.use(['/security/2fa/setup', '/api/2fa/setup'], (req, res, next) => {
+  if (!req.session.impersonating) return next();
+  return req.path === '/' && req.baseUrl.startsWith('/api/') ? jsonErr(res, 403, 'Not available while viewing as a customer.') : res.redirect('/security');
+});
+
 // ---- Security page: status, set up, remove ----
 function securityView(req, res, extra = {}) {
   const tf = store.status(req.session.clientId);

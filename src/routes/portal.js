@@ -29,6 +29,9 @@ const { lookupDomain } = require('../lib/domain-availability');
 const { DOMAIN_RE, normalizeDomain, tldOf } = require('../lib/domain');
 const mailer = require('../lib/mailer');
 const { bridge, bridgeError } = require('../lib/bridge');
+const rateLimit = require('express-rate-limit');
+const passwordPolicy = require('../lib/password-policy');
+const whmcsUser = require('../lib/whmcs-user');
 
 const renewalRequestsInFlight = new Set();
 
@@ -1087,31 +1090,32 @@ router.get('/emails', async (req, res) => {
   const list = data && data.emails ? (Array.isArray(data.emails.email) ? data.emails.email : [data.emails.email]) : [];
   res.render('emails', { title: 'Email History', emails: list });
 });
-router.post('/security', async (req, res) => {
-  const fail = (error) => res.status(422).render('security', { title: 'Security', error, done: false, twoFactor: store.status(req.session.clientId).enabled, backupCodesLeft: 0, tfNotice: null });
+// Slows current-password guessing from a hijacked session.
+const passwordLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+
+router.post('/security', passwordLimiter, async (req, res) => {
+  const view = (status, extra) => {
+    const tf = store.status(req.session.clientId);
+    res.status(status).render('security', { title: 'Security', error: null, done: false, tfNotice: null, twoFactor: tf.enabled, backupCodesLeft: tf.backupCodesLeft, ...extra });
+  };
+  const fail = (error) => view(422, { error });
   if (req.session.impersonating) return fail(res.locals.t('err.pwFail'));
   try {
     const current = String(req.body.currentpw || '');
     const next = String(req.body.newpw || '');
-    if (next.length < 8 || !/[a-z]/i.test(next) || !/[0-9]/.test(next)) return fail(res.locals.t('sec.rule'));
+    if (!passwordPolicy.meetsPolicy(next)) return fail(res.locals.t('sec.rule'));
     if (next !== String(req.body.confirmpw || '')) return fail(res.locals.t('err.pwMatch'));
-    const check = await whmcs.call('ValidateLogin', { email: req.session.clientEmail, password2: current });
-    if (check.result !== 'success') return fail(res.locals.t('err.pwCurrent'));
-    // WHMCS 8+ stores login credentials on User records. UpdateClient ignores
-    // password2, so use the signed bridge operation that invokes the WHMCS
-    // User model and verifies it belongs to this client account.
-    const changed = await bridge('user.password.change', {
-      clientId: Number(req.session.clientId), userId: Number(check.userid), password: next,
-    });
-    if (!changed || changed.updated !== true) return fail(res.locals.t('err.pwFail'));
-    // Treat the API's mutation response as provisional until the new credential
-    // successfully authenticates against WHMCS.
-    const verified = await whmcs.call('ValidateLogin', { email: req.session.clientEmail, password2: next });
-    if (verified.result !== 'success' || Number(verified.userid) !== Number(check.userid)) {
+    const user = await whmcsUser.loginUser(req.session.clientId, req.session.userId, req.session.clientEmail);
+    const check = await whmcs.call('ValidateLogin', { email: user.email, password2: current });
+    if (check.result !== 'success' || (user.userId && Number(check.userid) !== user.userId)) return fail(res.locals.t('err.pwCurrent'));
+    if (!await whmcsUser.setPassword(req.session.clientId, { email: user.email, userId: Number(check.userid) }, next)) {
       return fail(res.locals.t('err.pwFail'));
     }
-    res.render('security', { title: 'Security', error: null, done: true, twoFactor: store.status(req.session.clientId).enabled, backupCodesLeft: 0, tfNotice: null });
-  } catch (e) { fail(res.locals.t('err.pwFail')); }
+    view(200, { done: true });
+  } catch (e) {
+    console.error('[security] password change failed:', e.message);
+    fail(res.locals.t('err.pwFail'));
+  }
 });
 router.post('/tickets/:id/close', async (req, res) => {
   try {
