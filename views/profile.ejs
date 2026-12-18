@@ -21,7 +21,7 @@ const verified = isGoogle;
   <div class="prof-head-info">
     <strong><%= customer.firstname %> <%= customer.lastname %></strong>
     <span><%= customer.email %></span>
-    <% if (customer.phonenumber) { %><span style="color:var(--g500);font-size:13px"><%= customer.phonenumber %></span><% } %>
+    <% if (customer.phonenumber) { %><span style="color:var(--g500);font-size:13px"><%= customer.telephoneNumber ? customer.telephoneNumber.replace('.', ' ') : customer.phonenumber %></span><% } %>
     <% if (isGoogle) { %><span class="badge ok" style="font-size:12px"><%- icon('check') %><span><%= t('prof.emailVerified') %> (<%= t('prof.verifyViaGoogle') %>)</span></span><% } else { %><span class="badge warn" style="font-size:12px"><%- icon('mail') %><span><%= t('prof.emailUnverified') %></span></span><% } %>
   </div>
 </div>
@@ -29,24 +29,39 @@ const verified = isGoogle;
 <form method="post" action="/profile" class="card narrow-card">
   <h2 style="margin-top:0"><%= t('prof.personalInfo') || 'Personal Information' %></h2>
   <div class="field-row">
-    <label><%= t('prof.first') %><input name="firstname" value="<%= customer.firstname || '' %>" autocomplete="given-name"></label>
-    <label><%= t('prof.last') %><input name="lastname" value="<%= customer.lastname || '' %>" autocomplete="family-name"></label>
+    <label><%= t('prof.first') %><input name="firstname" value="<%= customer.firstname || '' %>" autocomplete="given-name" required></label>
+    <label><%= t('prof.last') %><input name="lastname" value="<%= customer.lastname || '' %>" autocomplete="family-name" required></label>
   </div>
-  <label><%= t('prof.email') %><input type="email" name="email" value="<%= customer.email || '' %>" autocomplete="email"></label>
-  <label><%= t('prof.phone') %><input name="phonenumber" value="<%= customer.phonenumber || '' %>" autocomplete="tel"></label>
-  <label><%= t('prof.company') %><input name="companyname" value="<%= customer.companyname || '' %>"></label>
+  <label><%= t('prof.email') %><input type="email" name="email" value="<%= customer.email || '' %>" autocomplete="email" required></label>
+  <label for="phonenumber"><%= t('prof.phone') %></label>
+  <div class="phone-row">
+    <select name="phone_country" aria-label="<%= t('prof.dialCode') %>" autocomplete="off">
+      <% dialCodes.forEach(d => { %><option value="<%= d.iso %>"<%= d.iso === phone.iso ? ' selected' : '' %>><%= d.flag %> +<%= d.cc %> <%= d.name %></option><% }) %>
+    </select>
+    <input type="tel" id="phonenumber" name="phonenumber" value="<%= phone.national %>" autocomplete="tel-national" inputmode="tel" required>
+  </div>
+  <label><%= t('prof.company') %><input name="companyname" value="<%= customer.companyname || '' %>" autocomplete="organization"></label>
+  <label><%= t('prof.taxId') %><input name="tax_id" value="<%= customer.tax_id || '' %>" autocomplete="off"></label>
   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
   <h2 style="margin-top:0"><%= t('prof.addressInfo') || 'Address' %></h2>
-  <label><%= t('prof.address') %><input name="address1" value="<%= customer.address1 || '' %>"></label>
-  <label><%= t('prof.address2') %><input name="address2" value="<%= customer.address2 || '' %>"></label>
+  <label><%= t('prof.address') %><input name="address1" value="<%= customer.address1 || '' %>" autocomplete="address-line1" required></label>
+  <label><%= t('prof.address2') %><input name="address2" value="<%= customer.address2 || '' %>" autocomplete="address-line2"></label>
   <div class="field-row">
-    <label><%= t('prof.city') %><input name="city" value="<%= customer.city || '' %>"></label>
-    <label><%= t('prof.state') %><input name="state" value="<%= customer.state || '' %>"></label>
+    <label><%= t('prof.city') %><input name="city" value="<%= customer.city || '' %>" autocomplete="address-level2" required></label>
+    <label><%= t('prof.state') %><input name="state" value="<%= customer.state || '' %>" autocomplete="address-level1" required></label>
   </div>
   <div class="field-row">
-    <label><%= t('prof.postcode') %><input name="postcode" value="<%= customer.postcode || '' %>"></label>
-    <%- include('partials/country-select', { name: 'country', value: customer.country || '', required: true }) %>
+    <label><%= t('prof.postcode') %><input name="postcode" value="<%= customer.postcode || '' %>" autocomplete="postal-code" required></label>
+    <div class="country-field"><%- include('partials/country-select', { name: 'country', value: customer.country || '', required: true }) %></div>
   </div>
+  <% customFields.forEach(f => { const current = customValues[f.id] || ''; %>
+  <label><%= t(f.labelKey) %>
+    <select name="customfield_<%= f.id %>">
+      <option value="">—</option>
+      <% (current && !f.options.includes(current) ? f.options.concat(current) : f.options).forEach(o => { %><option value="<%= o %>"<%= o === current ? ' selected' : '' %>><%= o %></option><% }) %>
+    </select>
+  </label>
+  <% }) %>
   <button type="submit" class="btn red"><%= t('common.saveChanges') %></button>
 </form>
 
@@ -61,6 +76,9 @@ const verified = isGoogle;
 <%- include('_foot') %>
 
 <style>
+.phone-row{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px;margin-bottom:12px}
+.phone-row input,.phone-row select{margin:0}
+.country-field label{margin-bottom:6px}
 .prof-head .badge{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
 .prof-head .badge.ok{background:#e7f7ea;color:var(--g700);border:1px solid #b7e4c7}
 .prof-head .badge.warn{background:#fdecea;color:#b02a37;border:1px solid #f5c6c7}

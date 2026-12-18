@@ -21,6 +21,7 @@ const { cached } = require('../lib/cache');
 const gtokens = require('../lib/google-tokens');
 const { getClient, invalidateClient } = require('../lib/client');
 const { countries } = require('../lib/countries');
+const profile = require('../lib/profile');
 const kb = require('../lib/kb');
 const uptime = require('../lib/uptime');
 const { domainAvailability } = require('../lib/domain-availability');
@@ -548,37 +549,68 @@ router.get('/kb/:slug', (req, res) => {
   res.render('kb-article', { title: 'Help Center', docTitle: article.title, kbPage: true, article, related: kb.related(article) });
 });
 
+function renderProfile(req, res, customer, extra = {}) {
+  res.render('profile', {
+    title: 'Profile', customer, authProvider: req.session.authProvider || 'password', countries,
+    dialCodes: profile.dialCodes, phone: profile.splitPhone(customer), customFields: profile.CUSTOM_FIELDS,
+    customValues: profile.customValues(customer), updated: false, error: null, verify: null, ...extra,
+  });
+}
+
 router.get('/profile', async (req, res) => {
   try {
     const data = await getClient(req);
-    res.render('profile', { title: 'Profile', customer: (data && data.client) || {}, authProvider: req.session.authProvider || 'password', countries, updated: req.query.updated === '1', error: null, verify: req.query.verify || null });
+    renderProfile(req, res, (data && data.client) || {}, { updated: req.query.updated === '1', verify: req.query.verify || null });
   } catch (e) {
     res.render('error', { title: 'Profile', message: e.message, back: '/' });
   }
 });
 
 router.post('/profile', async (req, res) => {
+  const phoneIso = cleanStr(req.body.phone_country, 2).toUpperCase();
+  const phoneInput = cleanStr(req.body.phonenumber, 50);
   try {
+    const email = cleanStr(req.body.email, 190);
+    const companyname = cleanStr(req.body.companyname, 150);
+    const country = cleanStr(req.body.country, 2).toUpperCase();
     const fields = {
       clientid: req.session.clientId,
       firstname: cleanStr(req.body.firstname, 100),
       lastname: cleanStr(req.body.lastname, 100),
-      email: cleanStr(req.body.email, 190),
-      phonenumber: cleanStr(req.body.phonenumber, 50),
-      companyname: cleanStr(req.body.companyname, 150),
+      email,
+      phonenumber: profile.formatPhone(phoneIso, phoneInput),
+      // An email address is never a company name (browser autofill puts it there).
+      companyname: companyname.toLowerCase() === email.toLowerCase() ? '' : companyname,
+      tax_id: cleanStr(req.body.tax_id, 64),
       address1: cleanStr(req.body.address1, 200),
       address2: cleanStr(req.body.address2, 200),
       city: cleanStr(req.body.city, 100),
       state: cleanStr(req.body.state, 100),
       postcode: cleanStr(req.body.postcode, 30),
-      country: cleanStr(req.body.country, 2).toUpperCase(),
+      country: countries.some((c) => c.code === country) ? country : '',
     };
+    if (!fields.firstname || !fields.lastname || !isEmail(email) || !fields.country) throw new Error(res.locals.t('prof.invalid'));
+
+    const submitted = profile.CUSTOM_FIELDS.filter((f) => req.body[`customfield_${f.id}`] !== undefined);
+    if (submitted.length) {
+      // Start from the stored values so internal fields are sent back unchanged.
+      const current = await whmcs.call('GetClientsDetails', { clientid: req.session.clientId });
+      if (current.result !== 'success' || !current.client) throw new Error(current.message || 'Update failed');
+      const values = profile.customValues(current.client);
+      for (const f of submitted) {
+        const v = cleanStr(req.body[`customfield_${f.id}`], 100);
+        if (v === '' || f.options.includes(v)) values[f.id] = v;
+      }
+      fields.customfields = profile.encodeCustomFields(values);
+    }
+
     const data = await whmcs.call('UpdateClient', fields);
     invalidateClient(req.session.clientId);
     if (data.result !== 'success') throw new Error(data.message || 'Update failed');
     res.redirect('/profile?updated=1');
   } catch (e) {
-    res.render('profile', { title: 'Profile', customer: req.body, authProvider: req.session.authProvider || 'password', countries, updated: false, error: e.message, verify: null });
+    const customfields = profile.CUSTOM_FIELDS.map((f) => ({ id: f.id, value: cleanStr(req.body[`customfield_${f.id}`], 100) }));
+    renderProfile(req, res, { ...req.body, customfields }, { error: e.message, phone: { iso: phoneIso, national: phoneInput } });
   }
 });
 
